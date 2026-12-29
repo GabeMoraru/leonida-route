@@ -69,6 +69,18 @@ jobs:
         with:
           name: github-pages-${{ github.run_attempt }}
           path: dist
+      # GitHub can take a while to list what was just uploaded, and deploy-pages looks only once
+      - name: Wait until the site is listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIST: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages-${{ github.run_attempt }}
+        run: |
+          for attempt in $(seq 1 40); do
+            if [ "$(gh api "$LIST" --jq .total_count)" = 1 ]; then echo "Listed at look $attempt"; exit 0; fi
+            sleep 3
+          done
+          echo "::error::GitHub does not list the uploaded site after 2 minutes; run the Deploy workflow on main again"
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
         with:

@@ -31,6 +31,6 @@ these, so merge by hand. One line per change: add yours at the end.
 - `public/sw.js` never calls `skipWaiting` (a new worker taking over mid-launch on a slow network left that launch hanging; it now takes over once the app is closed).
 - `crawl.js` lists a scene's controls on the page that taps the first one, crawls without WebGL on a page a core, and takes `CRAWL_SCENES`; `mobile.js` measures every phone at once without WebGL; `ci.yml` runs 6 test jobs.
 - `docs.js` checks `.claude/rules/` too.
-- `deploy.yml` names the Pages artifact per run attempt (a re-run of a failed deploy found two and refused).
+- `deploy.yml` names the Pages artifact per run attempt (a re-run of a failed deploy found two and refused), and waits until GitHub lists it before publishing.
 - Base tests adapted to this app: `test/stage.js` (the celebration's scene), `test/build.js` (offline Checklists, a
   chapter screen across a deploy), `test/motion.js` (edge swipe on a chapter). Re-adapt them after `npm run sync-base`.
