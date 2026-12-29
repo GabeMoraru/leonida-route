@@ -18,6 +18,9 @@ Mac folder guide one level up (../index.html and its data scripts), which stays 
   of no return, next up), `planner.ts`, `text.ts` (bullets, spoiler runs), `map.ts` (poster math), `money.ts`,
   `progress.ts` (saved shapes and their normalize, backups), `storyArc.ts`; lazy chunks `collectibles.ts`,
   `places.ts`, `streetviews.ts` (loaded by `app/lazyData.svelte.ts`).
+- Walkthroughs: `videos.json` maps a step or set id to YouTube videos (`videos.ts`); `Walkthrough.svelte` shows
+  YouTube's own stills and player, nothing copied into the app. Story missions cover the later stills. Tests block
+  YouTube's hosts (`launch` in `test/support/app.js`, a base file changed here).
 - State: `app/progress.svelte.ts`: two `persisted()` documents, progress and preferences, and the changes a tap makes.
   Finishing a chapter's last mission pushes the celebration (`ChapterDoneScreen.svelte`, the `ticketRain.ts` scene).
 - Navigation: `app/navigation.svelte.ts`: the stack's root is a tab (`TabBar.svelte`: Route, Map, Checklists, Story);
@@ -51,7 +54,9 @@ Mac folder guide one level up (../index.html and its data scripts), which stays 
   iframe held the page's load event and `page.goto` timed out); `app.js`
   `waitForStillness` also waits for a lazy sheet to load (before its entrance starts nothing runs, and mobile.js
   measured a sheet still below the screen); `storage.ts`, `update.ts` and `cloud.svelte.ts` carry device saves, the
-  offline cache and account documents over a slug rename (`app.config.ts` `formerSlug`, `test/formerSlug.js`).
+  offline cache and account documents over a slug rename (`app.config.ts` `formerSlug`, `test/formerSlug.js`);
+  `public/sw.js` never calls `skipWaiting` (a new worker taking over mid-launch on a slow network left that launch
+  hanging; it now takes over once the app is closed).
 - Motion helpers of this app: `glideOnReflow.ts` (blocks pushed by a resize slide instead of jumping), `unfold.ts`,
   `openStepFromTitle` in `transitionNames.ts` (a title gets its morph name only when tapped, and only where
   `view-transition-class` clips the morph: StepScreen.svelte's `step-title` class; its rise or drop lands by half-way

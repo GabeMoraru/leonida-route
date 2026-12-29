@@ -11,6 +11,7 @@
   import {maskSpoilers, toBullets} from '../../model/text.ts';
   import Icon from '../parts/Icon.svelte';
   import Rich from '../parts/Rich.svelte';
+  import Walkthrough from '../parts/Walkthrough.svelte';
   import ApproachGrid from '../parts/step/ApproachGrid.svelte';
   import BringList from '../parts/step/BringList.svelte';
   import Bullets from '../parts/step/Bullets.svelte';
@@ -67,6 +68,8 @@
         <Bullets items={tips} ownerId={step.id} />
       </section>
     {/if}
+
+    <Walkthrough id={step.id} coverLaterStills={step.type === 'story'} />
 
     <!-- after the reading: a 330px map pushed Where / Bring / Tips below the fold -->
     <StepMap {step} />
