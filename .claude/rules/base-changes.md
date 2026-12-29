@@ -38,3 +38,4 @@ these, so merge by hand. One line per change: add yours at the end.
 - `screenPlace.ts` (new) with `navigation.svelte.ts` and `motion.ts` (`viewTransition` takes `onShown`): Back returns to the scroll position and focuses the control that opened the screen; a push focuses the new screen's title.
 - `Screen.svelte`: a `<main>`, the page title, `rootTitle` (a tab's title on the row of its actions) and `scroll-padding` (`--foot-bar` for a screen with a bar of its own at the foot), so a focused control is never under a bar.
 - `TopBar.svelte`: solid stock fading out at its foot instead of a blur (cheaper to scroll, no ghost text).
+- `stage.js` waits for the next frame (up to 5 s) instead of a fixed 100 to 500 ms: a busy CI machine took longer than that over one software-rendered frame.
