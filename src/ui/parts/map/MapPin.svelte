@@ -103,7 +103,9 @@
     background: none;
     pointer-events: auto;
   }
-  .untappable {
+  /* off the clear band, or fading out as the pins regroup (Svelte makes a leaving mark inert): a tap goes through */
+  .untappable,
+  .pin:has(> .mark[inert]) {
     visibility: hidden;
     pointer-events: none;
   }
