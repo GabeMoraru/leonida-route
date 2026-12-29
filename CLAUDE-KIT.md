@@ -129,7 +129,8 @@ per screen beats several competing ones, and it must hold 60 fps on an iPhone wi
 ## Tests
 
 `test/*.js`, one suite per file, plain Node scripts run by `node --test`. `npm test` runs all; `npm run test:quick` all
-but the crawlers; `node test/x.js` one (`CRAWL_SHARD=1/2` for half a crawl). Playwright files open the test build
+but the crawlers; `node test/x.js` one (`CRAWL_SHARD=1/2` for half a crawl,
+`CRAWL_SCENES=map,step` for only the scenes you are working on). Playwright files open the test build
 (`vite build --mode test`, built once by `test/support/setup.js`) with `newPhonePage` and `open()` from
 `test/support/app.js` (animations 10× fast; `setAnimationSpeed(page, 1)` where motion is measured) and reach every
 module's exports through `window.T` (`T.navigator`, `T.pace`). A suite that never looks at a 3D scene launches with

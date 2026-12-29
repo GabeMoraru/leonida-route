@@ -7,11 +7,11 @@ import {availableParallelism} from 'node:os';
 import open, {newPhonePage} from './app.js';
 import {SCENES, showScene} from './scenes.js';
 
-// pages crawling at once: CRAWL_PAGES (CI gives each crawler a runner of its own), else half the cores (other test
-// files run beside this one)
+// pages crawling at once: CRAWL_PAGES (CI gives each crawler a runner of its own), else one a core (a page mostly
+// waits for motion to land, and other test files run beside this one)
 const WORKERS = process.env.CRAWL_PAGES
   ? Number(process.env.CRAWL_PAGES)
-  : Math.max(2, Math.min(6, Math.floor(availableParallelism() / 2)));
+  : Math.max(2, Math.min(6, availableParallelism()));
 if (!(Number.isInteger(WORKERS) && WORKERS > 0)) throw new Error('CRAWL_PAGES must be a positive whole number');
 
 /** CRAWL_SHARD=k/n: this run taps every nth control, starting at the kth (CI splits each crawler over n runners) */
@@ -26,6 +26,9 @@ export const SHARD = (() => {
 /** this run is the first (or only) shard: work done once per crawler goes here */
 export const firstShard = SHARD.index === 1;
 const verbose = !!process.env.TAPS_VERBOSE;
+/** CRAWL_SCENES=map,step: only these scenes, for a quick check while working on them */
+const CRAWLED_SCENES = process.env.CRAWL_SCENES?.split(',') ?? SCENES;
+for (const scene of CRAWLED_SCENES) if (!SCENES.includes(scene)) throw new Error('CRAWL_SCENES: no scene ' + scene);
 
 /** In the page, before the app: records every animation that starts and tells when the page is quiet. */
 export function pageTools() {
@@ -246,35 +249,30 @@ export function pageTools() {
  * Page errors fail the crawl.
  */
 export async function crawlEveryTap(browser, {reducedMotion = 'no-preference', check}) {
-  const jobs = [];
-  const first = await newPhonePage(browser, {reducedMotion});
-  await first.addInitScript(pageTools);
-  await open(first);
-  for (const scene of SCENES) {
-    await first.evaluate(showScene, scene);
-    await first.evaluate(() => window.__taps.settle());
-    const controls = await first.evaluate(() => window.__taps.controls());
-    assert(controls.length, 'scene ' + scene + ' has nothing to tap');
-    for (const control of controls) jobs.push({scene, control});
-  }
-  await first.context().close();
-  const mine = jobs.filter((_, i) => i % SHARD.count === SHARD.index - 1);
-
+  // each scene is listed by the page that then taps its first control, and its other taps queue behind every scene
+  const jobs = CRAWLED_SCENES.map((scene, sceneIndex) => ({scene, sceneIndex}));
   const errors = [];
   let taps = 0;
   await Promise.all(
     Array.from({length: WORKERS}, async () => {
       const page = await newPhonePage(browser, {reducedMotion});
       await page.addInitScript(pageTools);
-      while (mine.length) {
-        const {scene, control} = mine.shift();
+      while (jobs.length) {
+        const {scene, sceneIndex, ...job} = jobs.shift();
         // the scene resets the app's state itself: no need to clear storage and load twice
         await open(page, {settleMs: 0, keepSaved: true});
         await page.evaluate(showScene, scene);
         if (!(await page.evaluate(() => window.__taps.settle())))
           throw new Error(`${scene}: the page never settled (an animation that never ends?)`);
         const controls = await page.evaluate(() => window.__taps.controls());
-        if (!controls.some((c) => c.index === control.index && c.label === control.label))
+        let {control} = job;
+        if (!control) {
+          assert(controls.length, 'scene ' + scene + ' has nothing to tap');
+          const mine = controls.filter(({index}) => (index + sceneIndex) % SHARD.count === SHARD.index - 1);
+          if (!mine.length) continue;
+          control = mine.shift();
+          jobs.push(...mine.map((each) => ({scene, sceneIndex, control: each})));
+        } else if (!controls.some((c) => c.index === control.index && c.label === control.label))
           throw new Error(`${scene}: control "${control.label}" is not there on a fresh copy of the scene`);
         const result = await page.evaluate((i) => window.__taps.tap(i), control.index);
         taps++;

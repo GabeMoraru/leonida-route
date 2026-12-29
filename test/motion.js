@@ -6,7 +6,7 @@ import open, {launch, newPhonePage, setAnimationSpeed, waitForStillness} from '.
 import {crawlEveryTap, firstShard, SHARD} from './support/crawl.js';
 import {showScene} from './support/scenes.js';
 
-const browser = await launch();
+const browser = await launch({webgl: false});
 try {
   const moving = [];
   const taps = await crawlEveryTap(browser, {

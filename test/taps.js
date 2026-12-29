@@ -12,7 +12,7 @@ import {SCENES} from './support/scenes.js';
 // Taps that may change the screen without animating: [scene pattern, control pattern, reason]. Keep this tiny.
 const EXEMPT = [];
 
-const browser = await launch();
+const browser = await launch({webgl: false});
 try {
   const failures = [];
   const taps = await crawlEveryTap(browser, {
