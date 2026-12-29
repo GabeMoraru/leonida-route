@@ -13,13 +13,22 @@
   import Icon from '../Icon.svelte';
   import Rich from '../Rich.svelte';
   import {unfold} from '../unfold.ts';
+  import {trophyList} from './trophyList.svelte.ts';
   import {TIER_INK} from './tierInk.ts';
 
   let {trophy}: {trophy: Trophy} = $props();
   const earned = $derived(!!progressDocument.value.trophies[trophy.id]);
   const SHOWN_STEPS = 3;
-  let expanded = $state(false);
-  let allStepsShown = $state(false);
+  const expanded = $derived(!!trophyList.unfolded[trophy.id]);
+  const allStepsShown = $derived(!!trophyList.allStepsShown[trophy.id]);
+  function openStepFromList(stepId: string) {
+    trophyList.waiting = true;
+    openStep(stepId);
+  }
+  function toggleExpanded() {
+    if (expanded) delete trophyList.unfolded[trophy.id];
+    else trophyList.unfolded[trophy.id] = true;
+  }
   const steps = $derived(
     trophy.steps
       .flatMap((stepId) => STEP_BY_ID.get(stepId) ?? [])
@@ -49,7 +58,7 @@
   </button>
   <div class="body">
     {#if opens}
-      <button class="open" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
+      <button class="open" aria-expanded={expanded} onclick={toggleExpanded}>
         {@render name()}
         <span class="chevron" aria-hidden="true"><Icon name="chevronDown" /></span>
       </button>
@@ -70,14 +79,18 @@
         {#if steps.length}
           <div class="steps">
             {#each shownSteps as step (step.id)}
-              <button class={['chip', isStepDone(step.id) && 'done']} in:popIn onclick={() => openStep(step.id)}>
+              <button
+                class={['chip', isStepDone(step.id) && 'done']}
+                in:popIn
+                onclick={() => openStepFromList(step.id)}
+              >
                 {#if isStepDone(step.id)}<Icon name="check" />{/if}<span class="chipTitle">
                   {maskSpoilers(shortTitle(step), step.id)}
                 </span>
               </button>
             {/each}
             {#if shownSteps.length < steps.length}
-              <button class="chip moreSteps" onclick={() => (allStepsShown = true)}>
+              <button class="chip moreSteps" onclick={() => (trophyList.allStepsShown[trophy.id] = true)}>
                 {steps.length - shownSteps.length} more
               </button>
             {/if}

@@ -117,7 +117,7 @@
       align-items: baseline;
       gap: var(--space-2);
       min-height: 0;
-      padding: var(--space-4) var(--space-8) var(--space-4) var(--space-4);
+      padding: var(--space-4) var(--space-6) var(--space-4) var(--space-4);
     }
     .meter {
       grid-column: 1 / -1;

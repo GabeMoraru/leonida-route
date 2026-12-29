@@ -22,6 +22,7 @@ export function showScene(name) {
   // spoilers hidden
   progressDocument.value = normalizeProgress({storyStepId: 'wtvc'});
   preferencesDocument.value = normalizePreferences({});
+  T.forgetTrophyList();
   T.mapMemory.camera = null;
   T.mapMemory.upNextStepId = null;
   const tab = (tabName, extra = {}) => {
