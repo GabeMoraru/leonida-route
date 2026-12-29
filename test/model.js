@@ -2,8 +2,9 @@
 // Every src/model/ file imports here as plain Node (no DOM, no runes). Add a case per rule as the model grows.
 import assert from 'node:assert/strict';
 import {readdirSync} from 'node:fs';
-import {STEPS, STEP_BY_ID, STORY_STEPS, CHAPTERS, stepsOfChapter} from '../src/model/guide.ts';
-import {COLLECTIBLES, serialOf} from '../src/model/collectibles.ts';
+import {STEPS, STEP_BY_ID, STORY_STEPS, CHAPTERS, TROPHIES, stepsOfChapter} from '../src/model/guide.ts';
+import {earnedLast} from '../src/model/checklists.ts';
+import {COLLECTIBLES, COLLECTIBLE_SETS, serialOf} from '../src/model/collectibles.ts';
 import {isPlaceLayerId} from '../src/model/mapLayers.ts';
 import {PLACES, PLACE_GROUPS, PLACE_LAYERS} from '../src/model/places.ts';
 import {SAVINGS_PERKS, parseMoney, savingsTrackFraction} from '../src/model/money.ts';
@@ -29,6 +30,7 @@ import {
 import {maskSpoilers, textRuns, toBullets} from '../src/model/text.ts';
 import {clockTime, secondsAtStill, videosFor} from '../src/model/videos.ts';
 import {wayAheadOf} from '../src/model/wayAhead.ts';
+import {CARD_SET_LETTERS, SET_SYMBOL_PATHS} from '../src/ui/parts/lists/setSymbols.ts';
 import videosData from '../src/model/data/videos.json' with {type: 'json'};
 
 const modelFiles = readdirSync(new URL('../src/model/', import.meta.url)).filter((name) => name.endsWith('.ts'));
@@ -235,6 +237,13 @@ assert.deepEqual(
   [[0, 0]],
 );
 assert.equal(posterTilesIn(0, 0, POSTER_WIDTH, POSTER_HEIGHT).length, POSTER_TILES.length);
+
+// ---- checklists
+assert.deepEqual(
+  earnedLast(TROPHIES.slice(0, 3), {[TROPHIES[0].id]: true}).map((trophy) => trophy.id),
+  [1, 2, 0].map((index) => TROPHIES[index].id),
+);
+for (const {id} of COLLECTIBLE_SETS) assert.ok(SET_SYMBOL_PATHS[id] || CARD_SET_LETTERS[id], `${id} has a symbol`);
 
 // ---- walkthrough videos
 const collectibleSetIds = new Set(COLLECTIBLES.map((item) => item.set));

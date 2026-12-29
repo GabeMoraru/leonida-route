@@ -52,6 +52,11 @@ export interface TierSection {
   trophies: Trophy[];
   earned: number;
 }
+/** the trophies still to earn, then the earned ones, each in listed order */
+export const earnedLast = (trophies: Trophy[], earned: Record<string, true>): Trophy[] => [
+  ...trophies.filter((trophy) => !earned[trophy.id]),
+  ...trophies.filter((trophy) => earned[trophy.id]),
+];
 /** trophies matching the query, by tier (Platinum first), each with how many are earned; empty tiers left out */
 export function trophiesByTier(trophies: Trophy[], earned: Record<string, true>, query: string): TierSection[] {
   const matching = query.trim() ? trophies.filter((trophy) => trophyMatchesQuery(trophy, query)) : trophies;
