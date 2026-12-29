@@ -33,7 +33,7 @@
           {#if playing?.video === video}
             {#key playing.from}
               <iframe
-                in:rise={{y: 0}}
+                in:rise|global={{y: 0}}
                 src="https://www.youtube-nocookie.com/embed/{video.id}?autoplay=1&playsinline=1&rel=0&start={playing.from}"
                 title="Walkthrough by {video.by}"
                 allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
