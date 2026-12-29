@@ -1,16 +1,17 @@
 <!-- The Map tab: the Leonida poster, full bleed, with the route's pins in chapter ink (the current mission alone in
      sun yellow), collectible layers as silver diamonds, clusters that open by zooming or as a list, and a ticket for
      the tapped pin above the tab bar. Opening the map flies to Up next (the first look, or when Up next has changed
-     since the last) and inks the way ahead: a line through the route's next pins up to the point of no return, every
-     other route pin faint. "Show on map" anywhere in the app lands here with a focus: the camera flies there (zoom
+     since the last) and inks the way ahead: a line through the next three stops, numbered, a ring on the point of no return,
+     every route pin off the way faint. The very first visit also opens the key to the pins, once. "Show on map" anywhere in the app lands here with a focus: the camera flies there (zoom
      out, glide, zoom in) and the ink drops on the pin. Two quiet buttons: Up next (the whole map, once there), and
-     layers. -->
+     layers. On a keyboard the arrows, + and - move the map and Escape closes the ticket. -->
 <script lang="ts">
   import {mapMemory} from '../parts/map/mapMemory.ts';
   import {chapterInk} from '../parts/chapterInk.ts';
   import {untrack} from 'svelte';
   import {lazyData, loadCollectibles, loadPlaces} from '../../app/lazyData.svelte.ts';
   import {currentStoryStep, preferencesDocument, progressDocument} from '../../app/progress.svelte.ts';
+  import {anySheetOpen} from '../../kit/sheets.svelte.ts';
   import Screen from '../../kit/ui/Screen.svelte';
   import {STEPS, chapterOfGroup, pointOf, stepById, stepsOfChapter, type Step} from '../../model/guide.ts';
   import {toPosterPixels, type Camera} from '../../model/map.ts';
@@ -25,6 +26,7 @@
     isPlaceLayerId,
     scaleForMapWidths,
     stepMarks,
+    stopOffsets,
     type MapCluster,
     type MapMark,
   } from '../../model/mapLayers.ts';
@@ -32,6 +34,8 @@
   import MapClusterList from '../parts/map/MapClusterList.svelte';
   import MapCollectibleCard from '../parts/map/MapCollectibleCard.svelte';
   import MapControls from '../parts/map/MapControls.svelte';
+  import MapDrawer from '../parts/map/MapDrawer.svelte';
+  import MapKey from '../parts/map/MapKey.svelte';
   import MapLayersPanel from '../parts/map/MapLayersPanel.svelte';
   import MapPin from '../parts/map/MapPin.svelte';
   import MapStepCard from '../parts/map/MapStepCard.svelte';
@@ -43,19 +47,23 @@
   /** about how tall a pin's card is: a flight lands its pin in the middle of the map left above it */
   const CARD_HEIGHT_ESTIMATE_PX = 210;
   const COLLECTIBLE_MAP_WIDTHS = 8;
-  /** the line runs through this many of the way's pins (the next stretch, not the whole chapter: a scribble); they
-      never fold into clusters */
-  const WAY_LINE_STOPS = 6;
-  /** the opening flight centres Up next and tries to fit this many stops, zoomed in at least this far */
-  const WAY_STOPS_FRAMED = 3;
+  /** the line runs through this many of the way's pins, numbered (more is a scribble); they never fold into clusters,
+      and the opening flight tries to fit them, zoomed in at least WAY_MIN_MAP_WIDTHS */
+  const WAY_LINE_STOPS = 3;
   const WAY_MIN_MAP_WIDTHS = 2;
+  /** overlapping pins list up to this many; more open by zooming in */
+  const LISTED_UNDER_TAP = 12;
+  const KEY_PAN_PX = 120;
+  const KEY_ZOOM = 1.5;
   const STEPS_WITH_PINS = STEPS.filter((step) => pointOf(step)).length;
 
   let posterMap = $state<ReturnType<typeof PosterMap>>();
-  let drawer = $state<'card' | 'list' | 'layers' | null>(null);
+  let drawer = $state<'card' | 'list' | 'layers' | 'key' | null>(null);
   let selectedKey = $state<string | null>(null);
   let landedKey = $state<string | null>(null);
   let listMarks = $state<MapMark[]>([]);
+  /** the pins under the tapped stop, offered on its card */
+  let coveredMarks = $state<MapMark[]>([]);
   // a collectible stays on the map while its card is open, found or not
   let shownCollectibleId = $state<string | null>(untrack(() => focusCollectibleId) ?? null);
   let drawerHeight = $state(0);
@@ -116,6 +124,15 @@
     mark.kind === 'step' && mark.state !== 'current' && mark.key !== selectedKey && !wayStepIds.has(mark.id);
   const faintOf = (cluster: MapCluster) =>
     preferencesDocument.value.mapFadeOffWayAhead && cluster.marks.every(isOffTheWay);
+  const stopOf = (cluster: MapCluster) =>
+    (cluster.marks.length === 1 && wayLineStops.findIndex((step) => 'step:' + step.id === cluster.key) + 1) ||
+    undefined;
+  const wayOffsets = $derived(
+    stopOffsets(
+      wayLineStops.map((step) => toPosterPixels(pointOf(step)!)),
+      settledCamera?.scale ?? 1,
+    ),
+  );
   const stepMapWidths = (step: Step) => step.zoom ?? (step.position?.pos ? 5 : 2.6);
 
   function chapterCamera() {
@@ -138,7 +155,7 @@
   }
   /** the opening move: fly to Up next (centred, zoomed to show the next stops if they are near), then ink the way */
   async function flyToWayAhead() {
-    const points = wayLineStops.slice(0, WAY_STOPS_FRAMED).map((step) => pointOf(step)!);
+    const points = wayLineStops.map((step) => pointOf(step)!);
     if (!points.length) return void posterMap!.flyTo(chapterCamera());
     const {width, height, safeTop, safeBottom} = posterMap!.viewportSize();
     const framing = cameraForArea(points, width, height, height - safeTop - safeBottom);
@@ -152,6 +169,10 @@
     }
     wayInked = landed;
     wayShown = true;
+    if (landed && !drawer && !preferencesDocument.value.mapKeySeen) {
+      drawer = 'key';
+      preferencesDocument.value.mapKeySeen = true;
+    }
   }
   /** a tapped pin the card would cover slides up into view */
   function keepClearOfCard(mark: MapMark) {
@@ -165,8 +186,13 @@
 
   function select(mark: MapMark) {
     selectedKey = mark.key;
+    coveredMarks = [];
     drawer = 'card';
     if (mark.kind === 'collectible') shownCollectibleId = mark.id;
+  }
+  function selectInView(mark: MapMark) {
+    select(mark);
+    keepClearOfCard(mark);
   }
   function closeDrawer() {
     drawer = null;
@@ -174,19 +200,29 @@
     shownCollectibleId = null;
   }
   function pick(cluster: MapCluster) {
-    if (cluster.marks.length === 1) {
-      select(cluster.marks[0]);
-      return keepClearOfCard(cluster.marks[0]);
+    const marks = posterMap!.marksAt(cluster);
+    // a numbered stop is in plain sight, so a tap opens its card, which offers the pins it covers
+    if (stopOf(cluster)) {
+      selectInView(cluster.marks[0]);
+      coveredMarks = marks.filter((mark) => !wayLineStops.some((step) => step.id === mark.id));
+      return;
     }
+    if (marks.length === 1) return selectInView(marks[0]);
+    openGathered(marks, marks.length > cluster.marks.length && marks.length <= LISTED_UNDER_TAP);
+  }
+  /** pins gathered on one spot: listed, or opened by zooming in when that would part them */
+  function openGathered(marks: MapMark[], listed: boolean) {
+    const at = [0, 1].map((axis) => marks.reduce((sum, mark) => sum + mark.at[axis], 0) / marks.length) as Point;
+    const gathered: MapCluster = {key: 'gathered', marks, at};
     const camera = posterMap!.currentCamera();
-    if (clusterOpensByZooming(cluster, camera.scale)) {
+    if (!listed && clusterOpensByZooming(gathered, camera.scale)) {
       if (drawer !== 'layers') closeDrawer();
       const {width, height} = posterMap!.viewportSize();
-      void posterMap!.glideTo(cameraIntoCluster(cluster, camera, width, height), 460);
+      void posterMap!.glideTo(cameraIntoCluster(gathered, camera, width, height), 460);
       return;
     }
     selectedKey = null;
-    listMarks = cluster.marks;
+    listMarks = marks;
     drawer = 'list';
   }
 
@@ -234,6 +270,25 @@
     // the first look (from the whole printed map), or a new Up next since the last: fly there and ink the way
     void flyToWayAhead();
   }
+  function onkeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented || anySheetOpen() || event.metaKey || event.ctrlKey || event.altKey) return;
+    const inDrawer = event.target instanceof Element && !!event.target.closest('.drawerSlot');
+    if (event.key === 'Escape' && drawer) {
+      event.preventDefault();
+      const openedBy = drawer === 'card' ? `[data-mark="${selectedKey}"]` : '#mapLayersButton';
+      closeDrawer();
+      if (inDrawer) document.querySelector<HTMLElement>(openedBy)?.focus();
+      return;
+    }
+    // inside the ticket the arrows scroll it or move its radio group
+    if (inDrawer) return;
+    const pan = {ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}[event.key];
+    const zoom = {'+': KEY_ZOOM, '=': KEY_ZOOM, '-': 1 / KEY_ZOOM}[event.key];
+    if (pan) void posterMap!.panBy(pan[0] * KEY_PAN_PX, pan[1] * KEY_PAN_PX);
+    else if (zoom) void posterMap!.zoomBy(zoom);
+    else return;
+    event.preventDefault();
+  }
   // a new focus while the map is already showing
   $effect(() => {
     const stepId = focusStepId,
@@ -245,6 +300,8 @@
     });
   });
 </script>
+
+<svelte:window {onkeydown} />
 
 <Screen id="map" title="Map" immersive>
   <h1 class="srOnly">Map</h1>
@@ -267,12 +324,15 @@
       {/if}
     {/snippet}
     {#snippet pin(cluster, tappable)}
+      {@const stop = stopOf(cluster)}
       <MapPin
         {cluster}
         {tappable}
         selected={cluster.key === selectedKey}
         landed={cluster.key === landedKey}
         faint={faintOf(cluster)}
+        {stop}
+        offset={stop && wayOffsets[stop - 1]}
         ink={inkOf(cluster.marks[0])}
         onpick={pick}
       />
@@ -293,11 +353,19 @@
 
   <div class="drawerSlot" bind:offsetHeight={drawerHeight}>
     {#if drawer === 'card' && selectedStep && selectedMark}
-      <MapStepCard step={selectedStep} ink={inkOf(selectedMark)} onclose={closeDrawer} />
+      <MapStepCard
+        step={selectedStep}
+        ink={inkOf(selectedMark)}
+        coveredCount={coveredMarks.length}
+        onshowcovered={() => openGathered(coveredMarks, coveredMarks.length <= LISTED_UNDER_TAP)}
+        onclose={closeDrawer}
+      />
     {:else if drawer === 'card' && selectedItem}
       <MapCollectibleCard item={selectedItem} onclose={closeDrawer} />
     {:else if drawer === 'list'}
-      <MapClusterList marks={listMarks} {inkOf} onpick={select} onclose={closeDrawer} />
+      <MapClusterList marks={listMarks} {inkOf} onpick={selectInView} onclose={closeDrawer} />
+    {:else if drawer === 'key'}
+      <MapDrawer id="mapKey" heading="What the pins mean" onclose={closeDrawer}><MapKey /></MapDrawer>
     {:else if drawer === 'layers'}
       <MapLayersPanel stepsShown={routeMarks.length} stepsTotal={STEPS_WITH_PINS} onclose={closeDrawer} />
     {/if}

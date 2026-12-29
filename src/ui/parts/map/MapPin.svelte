@@ -1,7 +1,7 @@
 <!-- One pin on the poster, printed in ink: a dot in its chapter's ink (bigger for story missions, hollow when only the
      district is known), a silver diamond for a collectible, a numbered pill for a cluster. Only the current story
      mission is printed in full sun yellow, with a slow ring and its name on a flag; open missables carry a coral
-     ring; done ones fade. Pins off the way ahead print `faint`: a small pale dot (a count, for a cluster), still
+     ring; done ones fade. The next stops on the way's line carry their number (`stop`). Pins off the way ahead print `faint`: a small pale dot (a count, for a cluster), still
      tappable. The 44 px button is invisible around its mark. -->
 <script lang="ts">
   import {cubicOut} from 'svelte/easing';
@@ -9,6 +9,7 @@
   import {DURATION, REDUCED_FADE_MS, reducedMotion} from '../../../kit/motion.ts';
   import {popIn} from '../../../kit/transitions.ts';
   import type {MapCluster} from '../../../model/mapLayers.ts';
+  import type {Point} from '../../../model/types.ts';
 
   let {
     cluster,
@@ -16,6 +17,8 @@
     selected = false,
     landed = false,
     faint = false,
+    stop,
+    offset,
     ink,
     onpick,
   }: {
@@ -26,6 +29,10 @@
     landed?: boolean;
     /** off the way ahead: printed small and pale */
     faint?: boolean;
+    /** its place among the next stops, 1 first */
+    stop?: number;
+    /** px it prints away from its spot, to clear another stop there */
+    offset?: Point;
     /** the lone pin's ink (its chapter) */
     ink: string;
     onpick: (cluster: MapCluster) => void;
@@ -42,7 +49,10 @@
   const regroupOut = (node: Element) => fade(node, {duration: reducedMotion.matches ? REDUCED_FADE_MS : DURATION.fast});
   const label = $derived(
     lone
-      ? lone.label + (lone.approximate ? ', approximate area' : '') + STATE_WORDS[lone.state]
+      ? (stop ? 'Stop ' + stop + ': ' : '') +
+          lone.label +
+          (lone.approximate ? ', approximate area' : '') +
+          STATE_WORDS[lone.state]
       : cluster.marks.length + ' places here',
   );
 </script>
@@ -63,9 +73,11 @@
     !lone && holdsMissable && 'holdsMissable',
     selected && 'selected',
     faint && 'faint',
+    stop && 'stop',
     !tappable && 'untappable',
   ]}
   style:--ink={ink}
+  style:translate={offset && `${offset[0]}px ${offset[1]}px`}
   data-mark={lone?.key}
   aria-label={label}
   aria-pressed={lone ? selected : undefined}
@@ -73,7 +85,7 @@
   onclick={() => onpick(cluster)}
 >
   <span class="mark" in:regroupIn out:regroupOut>
-    {#if !lone}<span class="count">{cluster.marks.length}</span>{/if}
+    {#if !lone || stop}<span class="count">{stop ?? cluster.marks.length}</span>{/if}
   </span>
 </button>
 
@@ -176,6 +188,25 @@
       0 0 0 2.5px var(--color-background),
       0 4px 12px color-mix(in srgb, var(--color-background) 60%, transparent);
   }
+  /* the next stops: their number in the pin, solid even where only the district is known */
+  .stop .mark {
+    width: 22px;
+    height: 22px;
+    background: var(--ink);
+  }
+  .stop.current .mark {
+    width: 26px;
+    height: 26px;
+    background: var(--color-accent);
+  }
+  .stop .count {
+    font-weight: 900;
+    color: var(--color-background);
+  }
+  .stop.current .count {
+    font-size: var(--font-size-display-s);
+    color: var(--color-on-accent);
+  }
   .selected .mark {
     transform: scale(1.35);
     box-shadow:
@@ -199,7 +230,8 @@
     min-width: 20px;
     height: 20px;
     padding: 0 5px;
-    opacity: 0.6;
+    opacity: 1;
+    background: color-mix(in srgb, var(--color-surface) 85%, transparent);
     box-shadow: inset 0 0 0 1px var(--color-line-strong);
   }
   .cluster.faint .count {

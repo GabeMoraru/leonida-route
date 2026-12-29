@@ -65,6 +65,13 @@ export function showScene(name) {
       preferencesDocument.value.mapCollectibleSets = ['places-hospitals'];
       navigator.resetTo(tab('map'));
       break;
+    case 'mapKey':
+      // the first visit: the map flies to Up next, then opens the key to its pins
+      navigator.resetTo(tab('map'));
+      return new Promise((resolve) => {
+        const whenKeyShows = () => (document.querySelector('#mapKey') ? resolve(name) : setTimeout(whenKeyShows, 30));
+        whenKeyShows();
+      });
     case 'lists':
       navigator.resetTo(tab('lists'));
       break;
@@ -155,6 +162,7 @@ export const SCENES = [
   'step',
   'map',
   'mapPlaces',
+  'mapKey',
   'lists',
   'set',
   'trophies',

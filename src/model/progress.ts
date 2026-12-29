@@ -35,6 +35,8 @@ export interface Preferences {
   mapCollectibleSets: string[];
   /** map pins off the way ahead print faint (on unless turned off) */
   mapFadeOffWayAhead: boolean;
+  /** the map showed its key by itself once, on the first visit */
+  mapKeySeen: boolean;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -99,6 +101,7 @@ export function normalizePreferences(saved: unknown): Preferences {
       ? raw.mapCollectibleSets.filter((id): id is string => typeof id === 'string')
       : [],
     mapFadeOffWayAhead: raw.mapFadeOffWayAhead !== false,
+    mapKeySeen: raw.mapKeySeen === true,
   };
 }
 

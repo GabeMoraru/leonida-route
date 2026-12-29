@@ -3,7 +3,8 @@
      translate + scale, the pins' layer takes the same move relative to the zoom the pins were last laid out at, and
      each pin counter-scales so it keeps its printed size. A pan is two transform writes a frame (batched in one
      animation frame); a flight is Web Animations of transforms only, so it runs off the main thread. Pins are
-     clustered, culled and laid out again only when the camera settles (model/mapLayers.ts). Pins near an edge (under
+     clustered, culled and laid out again only when the camera settles (model/mapLayers.ts). The poster's white margin
+     is clipped off and its sea carries on around it. Pins near an edge (under
      the status bar, the tab bar or off screen) are drawn but not tappable. -->
 <script lang="ts">
   import {flushSync, type Snippet} from 'svelte';
@@ -11,13 +12,15 @@
   import {
     MAX_SCALE,
     POSTER_HEIGHT,
+    POSTER_MARGIN_PX,
+    POSTER_SEA_COLOR,
     POSTER_WIDTH,
     clampCamera,
     fitScale,
     zoomCameraAt,
     type Camera,
   } from '../../../model/map.ts';
-  import {clusterMarks, flightPath, type MapCluster, type MapMark} from '../../../model/mapLayers.ts';
+  import {clusterMarks, flightPath, marksUnderTap, type MapCluster, type MapMark} from '../../../model/mapLayers.ts';
   import {posterGestures} from './posterGestures.ts';
   import PosterTiles from './PosterTiles.svelte';
 
@@ -41,7 +44,6 @@
     onready?: () => void;
   } = $props();
 
-  const CLUSTER_RADIUS_PX = 18;
   const HALF_TAP_PX = 22;
 
   let viewport: HTMLElement;
@@ -56,8 +58,10 @@
   /** the flight playing now: the stage's, the pins layer's and each pin's counter-scale */
   let running: Animation[] = [];
   let pendingStyleWrite = 0;
+  /** the counter-scale the slots carry now */
+  let slotTransform = '';
 
-  const clusters = $derived(clusterMarks(marks, settledScale, CLUSTER_RADIUS_PX));
+  const clusters = $derived(clusterMarks(marks, settledScale));
   const shown = $derived.by(() => {
     const {width, height, safeTop, safeBottom} = size;
     const {x, y} = settledTranslate;
@@ -87,7 +91,11 @@
     pendingStyleWrite = 0;
     stage.style.transform = stageTransform(camera);
     pinsLayer.style.transform = pinsTransform(camera);
-    pinsLayer.style.setProperty('--pin-unscale', String(settledScale / camera.scale));
+    // on the slots themselves and only when the zoom changed: a property on their layer restyled every pin each frame
+    const unscale = settledScale === camera.scale ? '' : pinUnscale(camera);
+    if (unscale === slotTransform) return;
+    slotTransform = unscale;
+    for (const slot of pinsLayer.querySelectorAll<HTMLElement>('.slot')) slot.style.transform = unscale;
   }
   /** moves the camera; the styles are written once, in the next frame (a pinch moves it twice a frame) */
   function setCamera(next: Camera) {
@@ -169,6 +177,18 @@
   export const glideTo = (target: Camera, duration = 380) =>
     play([camera, clamped(target)], {duration, easing: EASE.out});
 
+  /** every pin a tap on this one may have meant (a finger covers its close neighbours too) */
+  export const marksAt = (cluster: MapCluster) =>
+    marksUnderTap(
+      cluster,
+      shown.map((each) => each.cluster),
+      settledScale,
+    );
+  /** the keyboard's moves: a short glide, or a zoom about the middle */
+  export const panBy = (deltaX: number, deltaY: number) =>
+    glideTo({...camera, x: camera.x + deltaX, y: camera.y + deltaY}, 220);
+  export const zoomBy = (factor: number) => glideTo(zoomAbout(camera, factor, size.width / 2, size.height / 2), 220);
+
   function zoomAbout(next: Camera, factor: number, screenX: number, screenY: number) {
     const minimum = fitScale(size.width, size.height);
     const bounded = Math.min(MAX_SCALE, Math.max(minimum, next.scale * factor)) / next.scale;
@@ -216,24 +236,31 @@
   role="region"
   aria-label="Map of Leonida"
   bind:this={viewport}
+  style:--sea={POSTER_SEA_COLOR}
   {@attach gestures}
   {@attach watchSize}
 >
   <div class="safeFrame" aria-hidden="true" bind:this={safeFrame}></div>
   <div class="stage" bind:this={stage}>
     <div
-      class={['layer', 'skeleton', posterLoaded && 'loaded']}
-      style:width="{POSTER_WIDTH}px"
-      style:height="{POSTER_HEIGHT}px"
-      aria-hidden="true"
-    ></div>
-    <PosterTiles label="The official Leonida map poster" onloaded={() => (posterLoaded = true)} />
+      class="printed"
+      style:left="{POSTER_MARGIN_PX}px"
+      style:top="{POSTER_MARGIN_PX}px"
+      style:width="{POSTER_WIDTH - 2 * POSTER_MARGIN_PX}px"
+      style:height="{POSTER_HEIGHT - 2 * POSTER_MARGIN_PX}px"
+    >
+      <div class={['skeleton', posterLoaded && 'loaded']} aria-hidden="true"></div>
+      <div class="poster" style:translate="{-POSTER_MARGIN_PX}px {-POSTER_MARGIN_PX}px">
+        <PosterTiles label="The official Leonida map poster" onloaded={() => (posterLoaded = true)} />
+      </div>
+    </div>
   </div>
   <div class="pins" bind:this={pinsLayer}>
     {@render overlay?.(settledScale)}
     {#each shown as { cluster, tappable } (cluster.key)}
       <div
         class={['slot', cluster.marks[0].solo && 'raised', cluster.marks[0].state === 'current' && 'top']}
+        {@attach (slot: HTMLElement) => void (slot.style.transform = slotTransform)}
         style:translate="{cluster.at[0] * settledScale}px {cluster.at[1] * settledScale}px"
       >
         {@render pin(cluster, tappable)}
@@ -251,7 +278,7 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
-    background: var(--color-background);
+    background: var(--sea);
   }
   /* the band clear of the status bar and the tab bar, measured for which pins can be tapped */
   .safeFrame {
@@ -272,11 +299,24 @@
     will-change: transform;
     pointer-events: none;
   }
-  .layer {
+  .printed {
     position: absolute;
-    left: 0;
-    top: 0;
-    pointer-events: none;
+    overflow: clip;
+  }
+  /* the printed grid thins out into the sea around it instead of stopping at a line */
+  .printed::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    --sea-fade: var(--sea), transparent 110px;
+    background:
+      linear-gradient(to right, var(--sea-fade)), linear-gradient(to left, var(--sea-fade)),
+      linear-gradient(to bottom, var(--sea-fade)), linear-gradient(to top, var(--sea-fade));
+  }
+  .poster,
+  .skeleton {
+    position: absolute;
+    inset: 0;
   }
   .skeleton {
     background: var(--color-surface);
@@ -292,7 +332,6 @@
     top: 0;
     width: 0;
     height: 0;
-    transform: scale(var(--pin-unscale, 1));
   }
   /* solo pins (Up next, the way's next stops, the focused pin) print over their neighbours, Up next over all */
   .raised {
