@@ -50,7 +50,7 @@
       {:else}
         <span class="spotChip still">
           <i>{number}</i><span>
-            {name}{#if place === null}<small> (exact spot not known yet)</small>{/if}
+            {name}{#if place === null}<small>· exact spot unknown</small>{/if}
           </span>
         </span>
       {/if}
@@ -70,7 +70,7 @@
     gap: var(--space-2);
     min-height: 44px;
     max-width: 100%;
-    padding: 0 var(--space-3) 0 6px;
+    padding: 4px var(--space-3) 4px 6px;
     border: 0;
     border-radius: var(--radius-pill);
     font: var(--font-footnote);
@@ -85,8 +85,8 @@
   }
   .spotChip.numberOnly {
     justify-content: center;
-    width: 44px;
-    padding: 0;
+    min-width: 44px;
+    padding: 4px 6px;
   }
   .spotChip small {
     margin-left: 4px;
@@ -95,6 +95,8 @@
   }
   .spotChip.still {
     min-height: 36px;
+    padding-block: 6px;
+    border-radius: var(--radius-large);
     color: var(--color-text-muted);
     box-shadow: inset 0 0 0 1px var(--color-line);
   }
@@ -102,8 +104,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    min-width: 24px;
-    height: 24px;
+    min-width: 1.5rem;
+    height: 1.5rem;
     padding: 0 4px;
     border-radius: var(--radius-pill);
     font: 800 var(--font-size-display-xs) / 1 var(--font-family-display);
@@ -116,9 +118,10 @@
     transform: rotate(-45deg) scale(0.8);
     background: var(--color-accent);
   }
+  /* the place on show: a pale ring, and its number in the ink of its pin on the map */
   .spotChip[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
-    box-shadow: inset 0 0 0 2px var(--color-accent);
+    background: var(--color-surface-raised);
+    box-shadow: inset 0 0 0 2px var(--color-text);
   }
   .spotChip[aria-pressed='true'] i:not(.pinMark) {
     background: var(--color-accent);
@@ -129,14 +132,16 @@
   }
   .viewPicker {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     font: var(--font-footnote);
     color: var(--color-text-muted);
   }
   .viewPicker select {
-    flex: 1;
+    flex: 1 1 12rem;
     min-width: 0;
+    max-width: 100%;
     min-height: 44px;
     padding: 0 var(--space-3);
     border: 0;

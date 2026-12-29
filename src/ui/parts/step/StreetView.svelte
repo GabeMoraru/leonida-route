@@ -21,15 +21,19 @@
   } = $props();
 
   const crop = $derived(streetCropFor(view));
+  let width = $state(0);
+  let box = $state<HTMLElement>();
+  // the labels grow with the phone's text size: what fits is worked out from the size they print at
+  const em = $derived(box && width ? parseFloat(getComputedStyle(box).fontSize) / width : 0.035);
   const imageAt = $derived(boxPointOf(crop, [0, 0]));
   const streets = $derived(view.streets.filter(([x, y]) => streetLabelFits(crop, x, y)));
-  const places = $derived(view.places.filter(([x, y, name, side]) => placeLabelFits(crop, x, y, name, side)));
+  const places = $derived(view.places.filter((place) => placeLabelFits(crop, em, scaleBar.widthFraction, place)));
   const scaleBar = $derived(scaleBarFor(crop, view.scaleM));
   let loaded = $state(false);
   const percent = (fraction: number) => fraction * 100 + '%';
 </script>
 
-<div class="streetView">
+<div class="streetView" bind:this={box} bind:clientWidth={width}>
   <div class="image" style:left={percent(imageAt[0])} style:top={percent(imageAt[1])} style:width={percent(crop.zoom)}>
     <img
       class={[loaded && 'loaded']}
@@ -83,6 +87,7 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
+    font: var(--font-caption);
     user-select: none;
     -webkit-user-select: none;
     background: var(--color-surface-raised);
@@ -152,8 +157,8 @@
   /* the start: a teardrop in accent ink with a dark keyline, its point on the spot */
   .pin {
     position: absolute;
-    width: 30px;
-    height: 30px;
+    width: 1.875rem;
+    height: 1.875rem;
     transform: translate(-50%, -100%);
     filter: drop-shadow(0 3px 4px color-mix(in srgb, var(--color-background) 75%, transparent));
   }
@@ -169,7 +174,7 @@
   /* the start's number under Where, or a dot when Where has no numbers to match */
   .pin b {
     position: absolute;
-    inset: 0 0 4px;
+    inset: 0 0 0.25rem;
     display: grid;
     place-items: center;
     font: 800 var(--font-size-display-xs) / 1 var(--font-family-display);
@@ -195,8 +200,8 @@
     position: absolute;
     display: grid;
     place-items: center;
-    min-width: 22px;
-    height: 22px;
+    min-width: 1.375rem;
+    height: 1.375rem;
     padding: 0 4px;
     transform: translate(-50%, -50%);
     border-radius: var(--radius-pill);
@@ -208,8 +213,8 @@
       0 2px 5px color-mix(in srgb, var(--color-background) 75%, transparent);
   }
   .spot.focus {
-    min-width: 28px;
-    height: 28px;
+    min-width: 1.75rem;
+    height: 1.75rem;
     font-size: var(--font-size-display-s);
     color: var(--color-on-accent);
     background: var(--color-accent);

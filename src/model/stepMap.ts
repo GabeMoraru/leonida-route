@@ -60,14 +60,26 @@ export function streetLabelFits(crop: StreetCrop, x: number, y: number) {
   const [boxX, boxY] = boxPointOf(crop, [x, y]);
   return boxX > 0.13 && boxX < 0.87 && insideVertically(boxY);
 }
-/** estimated width of one character of a place label, as a fraction of a phone-wide box */
-const PLACE_CHARACTER_WIDTH = 0.0176;
-/** a place label runs right of its dot (left with side 'r'): drop it when it would be cut */
-export function placeLabelFits(crop: StreetCrop, x: number, y: number, name: string, side?: 'r') {
+/** a place label's width in its own font sizes: its dot, then an estimate per character */
+const PLACE_DOT_EMS = 0.8,
+  PLACE_CHARACTER_EMS = 0.54;
+/** a place label runs right of its dot (left with side 'r'): drop it when it would be cut, or land on the scale bar in
+    the bottom left corner. `em` is the label's font size as a fraction of the box's width */
+export function placeLabelFits(
+  crop: StreetCrop,
+  em: number,
+  scaleBarWidth: number,
+  place: StreetView['places'][number],
+) {
+  const [x, y, name, side] = place;
   const [boxX, boxY] = boxPointOf(crop, [x, y]);
-  const width = name.length * PLACE_CHARACTER_WIDTH;
-  const fits = side === 'r' ? boxX < 0.98 && boxX - width > 0.02 : boxX > 0.02 && boxX + width < 0.98;
-  return fits && insideVertically(boxY);
+  const width = (PLACE_DOT_EMS + name.length * PLACE_CHARACTER_EMS) * em;
+  const left = side === 'r' ? boxX - width : boxX,
+    right = side === 'r' ? boxX : boxX + width;
+  const scaleBarRight = 0.05 + scaleBarWidth + 4 * em,
+    scaleBarTop = 1 - (0.03 + 2 * em) * (4 / 3);
+  const onScaleBar = left < scaleBarRight && boxY > scaleBarTop;
+  return left > 0.02 && right < 0.98 && insideVertically(boxY) && !onScaleBar;
 }
 
 const SCALE_BAR_METRES = [25, 50, 100, 200, 250, 500, 1000, 2000];

@@ -17,3 +17,6 @@ paths:
 - Yellow is the Done bar's alone here: the play disc is dark.
 - Titles in the data are in title case, never capitals (the ticket's type adds them). Titles over 36 characters step
   down a size, and no title breaks inside a word at 200% text.
+- The step's map: the place on show is said once, by its chip or the picker (its number in the ink of its pin); the line
+  under the map names it only when nothing above does. A place label prints only when it fits whole and clear of the
+  scale bar at the phone's text size (`placeLabelFits`).
