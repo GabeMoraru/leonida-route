@@ -324,15 +324,14 @@
       {/if}
     {/snippet}
     {#snippet pin(cluster, tappable)}
-      {@const stop = stopOf(cluster)}
       <MapPin
         {cluster}
         {tappable}
         selected={cluster.key === selectedKey}
         landed={cluster.key === landedKey}
         faint={faintOf(cluster)}
-        {stop}
-        offset={stop && wayOffsets[stop - 1]}
+        stop={stopOf(cluster)}
+        offset={wayOffsets[(stopOf(cluster) ?? 0) - 1]}
         ink={inkOf(cluster.marks[0])}
         onpick={pick}
       />
