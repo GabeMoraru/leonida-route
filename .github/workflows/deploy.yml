@@ -64,11 +64,15 @@ jobs:
         uses: ./.github/actions/node
       - if: '!steps.ci.outputs.artifact'
         run: npm run build
+      # named per attempt: a re-run finds the first attempt's artifact too, and deploy-pages refuses two of one name
       - uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
   # PR runs can read only main's caches (and their own): keep node_modules and Playwright's Chromium cached on main.
   # Off the deploy's path; a no-op while both caches are current.
   caches:
