@@ -18,6 +18,7 @@ export const GROUPS = [
   [
     'test/stage.js',
     'test/takeBack.js',
+    'test/map.js',
     'test/storyAndSheets.js',
     'test/formerSlug.js',
     'test/walkthrough.js',

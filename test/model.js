@@ -271,3 +271,45 @@ assert.deepEqual([461, 12657].map(clockTime), ['7:41', '3:30:57']);
 console.log(
   `Passed model: ${modelFiles.length} files import in Node; route, story, text, money, planner and way-ahead rules`,
 );
+
+// ---- the Map's pins: the grid finds the same clusters as comparing every pin with every cluster
+const {clusterOnScreen} = await import('../src/model/map.ts');
+const {clusterMarks, marksUnderTap, stopOffsets} = await import('../src/model/mapLayers.ts');
+const scattered = Array.from({length: 900}, (_, index) => ({
+  item: index,
+  at: [(index * 7919) % 613, (index * 104729) % 877],
+}));
+const comparedOneByOne = [];
+for (const {item, at} of scattered) {
+  const near = comparedOneByOne.find((each) => Math.hypot(each.at[0] - at[0], each.at[1] - at[1]) <= 22);
+  if (near) {
+    const count = near.items.push(item);
+    near.at = near.at.map((value, axis) => value + (at[axis] - value) / count);
+  } else comparedOneByOne.push({items: [item], at});
+}
+assert.deepEqual(
+  clusterOnScreen(scattered, 22).map((each) => each.items),
+  comparedOneByOne.map((each) => each.items),
+);
+const markAt = (key, x, solo = false) => ({key, at: [x, 0], solo});
+const overlapping = clusterMarks([markAt('a', 0, true), markAt('b', 10), markAt('c', 90)], 1);
+assert.deepEqual(
+  marksUnderTap(overlapping[0], overlapping, 1).map((mark) => mark.key),
+  ['a', 'b'],
+  'a tap also means the pins a finger covers',
+);
+assert.equal(marksUnderTap(overlapping[0], overlapping, 4).length, 1, 'zoomed in, they are apart');
+assert.deepEqual(
+  stopOffsets(
+    [
+      [0, 0],
+      [0, 0],
+      [200, 0],
+      [5, 0],
+    ],
+    1,
+  ).map(([x]) => x),
+  [0, 26, 0, 221],
+  'stops on one spot print in a row',
+);
+assert.equal(normalizePreferences({}).mapKeySeen, false, 'an older save sees the map key once');

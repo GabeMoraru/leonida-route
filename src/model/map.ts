@@ -4,8 +4,17 @@ import type {Point} from './types.ts';
 
 export const POSTER_WIDTH = MAP_CALIBRATION.posterWidth;
 export const POSTER_HEIGHT = MAP_CALIBRATION.posterHeight;
+/** the printed sea starts this far inside the poster: past its white margin and ruled edge */
+export const POSTER_MARGIN_PX = 97;
+/** the poster's sea at that edge: the Map tab's surround, so the map has no visible end */
+export const POSTER_SEA_COLOR = 'rgb(1 172 201)';
 /** the printed map inside the poster's white border, as poster fractions [left, top, right, bottom] */
-export const POSTER_MAP_FRAME = [0.033, 0.024, 0.968, 0.976] as const;
+export const POSTER_MAP_FRAME = [
+  POSTER_MARGIN_PX / POSTER_WIDTH,
+  POSTER_MARGIN_PX / POSTER_HEIGHT,
+  1 - POSTER_MARGIN_PX / POSTER_WIDTH,
+  1 - POSTER_MARGIN_PX / POSTER_HEIGHT,
+] as const;
 const FRAME_SIDE_PX = MAP_CALIBRATION.frameHeightFraction * POSTER_HEIGHT;
 
 /** a normalised point → poster pixels */
@@ -122,15 +131,35 @@ export function zoomCameraAt(camera: Camera, factor: number, sx: number, sy: num
   return {scale, x: sx - (sx - camera.x) * factor, y: sy - (sy - camera.y) * factor};
 }
 
-/** greedy screen-space clustering: items within `radius` px of a cluster's running centre join it */
+/** greedy screen-space clustering: items within `radius` px of a cluster's running centre join it (the oldest such
+    cluster). Clusters are kept in a grid of `radius` px cells, so an item looks at the nine cells around it only. */
 export function clusterOnScreen<Item>(items: {item: Item; at: Point}[], radius: number) {
   const clusters: {items: Item[]; at: Point}[] = [];
+  const cells = new Map<string, Set<number>>();
+  const cellOf = ([x, y]: Point) => [Math.floor(x / radius), Math.floor(y / radius)] as const;
+  const indexesIn = (column: number, row: number) => cells.get(column + ',' + row);
+  const file = (index: number) => {
+    const key = cellOf(clusters[index].at).join();
+    const cell = cells.get(key);
+    if (cell) cell.add(index);
+    else cells.set(key, new Set([index]));
+  };
   for (const {item, at} of items) {
-    const near = clusters.find((cluster) => distance(cluster.at, at) <= radius);
-    if (near) {
-      const count = near.items.push(item);
-      near.at = [near.at[0] + (at[0] - near.at[0]) / count, near.at[1] + (at[1] - near.at[1]) / count];
-    } else clusters.push({items: [item], at: [...at]});
+    const [column, row] = cellOf(at);
+    let nearIndex = Infinity;
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (const index of indexesIn(column + dx, row + dy) ?? [])
+          if (index < nearIndex && distance(clusters[index].at, at) <= radius) nearIndex = index;
+    if (nearIndex === Infinity) {
+      file(clusters.push({items: [item], at: [...at]}) - 1);
+      continue;
+    }
+    const near = clusters[nearIndex];
+    indexesIn(...cellOf(near.at))!.delete(nearIndex);
+    const count = near.items.push(item);
+    near.at = [near.at[0] + (at[0] - near.at[0]) / count, near.at[1] + (at[1] - near.at[1]) / count];
+    file(nearIndex);
   }
   return clusters;
 }
