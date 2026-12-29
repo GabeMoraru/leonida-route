@@ -5,6 +5,9 @@
 
 const BRUSH_RADIUS_PX = 13;
 const GRID_CELL_PX = 6;
+/** the scratch's torn edge: how far apart the nibbles along the rub are, and how far they bite past or short of it */
+const NIBBLE_EVERY_PX = 2.5;
+const NIBBLE_REACH_PX = 3.5;
 /** scratched past this share of the foil, the rest flakes away */
 const CLEAR_AT = 0.45;
 /** a pointer that travels less than this is a tap: the foil sweeps itself off */
@@ -171,11 +174,25 @@ export function createFoilScratch(wrap: HTMLElement, {onProgressTick, onUncover,
     const ctx = context!;
     ctx.globalCompositeOperation = 'destination-out';
     ctx.lineCap = 'round';
-    ctx.lineWidth = BRUSH_RADIUS_PX * 2;
+    // a coin's scratch, not an eraser's: a clean core, its edge bitten into flakes on both sides
+    ctx.lineWidth = (BRUSH_RADIUS_PX - NIBBLE_REACH_PX) * 2;
     ctx.beginPath();
     ctx.moveTo(...from);
     ctx.lineTo(...to);
     ctx.stroke();
+    ctx.beginPath();
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+    for (let along = Math.random() * NIBBLE_EVERY_PX; along < length; along += NIBBLE_EVERY_PX)
+      for (const side of [-1, 1]) {
+        const out = side * (BRUSH_RADIUS_PX - NIBBLE_REACH_PX + (Math.random() * 2 - 1) * NIBBLE_REACH_PX),
+          size = 1.5 + Math.random() * 2.5,
+          x = from[0] + ((to[0] - from[0]) * along - (to[1] - from[1]) * out) / length,
+          y = from[1] + ((to[1] - from[1]) * along + (to[0] - from[0]) * out) / length;
+        ctx.moveTo(x + size, y);
+        ctx.lineTo(x, y + size);
+        ctx.lineTo(x - size, y - size * 0.4);
+      }
+    ctx.fill();
     const steps = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / GRID_CELL_PX));
     const reach = Math.ceil(BRUSH_RADIUS_PX / GRID_CELL_PX);
     for (let step = 0; step <= steps; step++) {
