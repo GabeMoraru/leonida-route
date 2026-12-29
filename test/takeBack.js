@@ -45,6 +45,8 @@ try {
       }),
   );
   await waitForStillness(page);
+  // the leaving ticket goes a frame after its last animation ends
+  await page.waitForFunction(() => !document.querySelector('.upNext[inert]'));
   assert.deepEqual(await progress(), before);
   assert.deepEqual(
     await page.evaluate(() => {
