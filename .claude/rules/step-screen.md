@@ -9,6 +9,7 @@ paths:
 
 - The ticket (`StepTicket.svelte`, a `.stubTicket`: who above the perforation, where on the stub) answers who and where on the first screen of the smallest iPhone: the whole "Where"
   list is in it, and "I'm here" shares the player's row, whose height never changes.
+- The step stands on its own: no outside links but the "Stuck?" row (`Walkthrough.svelte`), which stays small and folded.
 - Warnings (`MissCallout.svelte`, `PonrGate.svelte`) are both a `WarningStub.svelte`: a coral stub on dark stock, printed
   solid (`loud`) only when the deadline is `DEADLINE_IS_CLOSE_AT` story missions away or fewer, or a timed missable can
   be played now.

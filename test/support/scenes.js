@@ -97,6 +97,19 @@ export function showScene(name) {
     case 'trophies':
       navigator.resetTo(tab('lists'), {screen: 'trophies'});
       break;
+    case 'stepOpened':
+      // everything on the step that folds is unfolded: a stop's map in its directions, the video for whoever is stuck
+      navigator.resetTo(tab('route'), {screen: 'step', stepId: 'wtvc'});
+      return new Promise((resolve) => {
+        const whenShown = () => {
+          const openers = document.querySelectorAll('.directions button.stopHead, .walkthrough .stuck');
+          if (openers.length < 3) return requestAnimationFrame(whenShown);
+          openers[0].click();
+          openers[openers.length - 1].click();
+          resolve(name);
+        };
+        whenShown();
+      });
     case 'stepStory':
       navigator.resetTo(tab('route'), {screen: 'step', stepId: 'cartel-heist'});
       break;
@@ -182,6 +195,10 @@ export function showScene(name) {
       navigator.resetTo(tab('route'));
       void T.openSettings();
       break;
+    case 'credits':
+      navigator.resetTo(tab('route'));
+      void T.openCredits();
+      break;
     case 'search':
       navigator.resetTo(tab('route'));
       void T.openSearch();
@@ -262,6 +279,7 @@ export const SCENES = [
   'storyEnding',
   'storyMoney',
   'storyTips',
+  'stepOpened',
   'stepStory',
   'stepPonrClear',
   'routePonr',
@@ -270,6 +288,7 @@ export const SCENES = [
   'missablesMissed',
   'chapterDone',
   'settings',
+  'credits',
   'search',
   'planner',
   'missables',

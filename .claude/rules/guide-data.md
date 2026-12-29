@@ -16,6 +16,10 @@ paths:
   of no return, next up), `planner.ts`, `text.ts` (bullets, spoiler runs), `map.ts` (poster math), `money.ts`,
   `progress.ts` (saved shapes and their normalize, backups), `storyArc.ts`; lazy chunks `collectibles.ts`,
   `places.ts`, `streetviews.ts` (loaded by `app/lazyData.svelte.ts`).
+- Directions: `directions.json` maps a step id to `after` (steps that open it), `wait` and `stops`; a stop's `at` is a
+  place number of the step (0 its pin, then its spots; a place visited twice is listed twice) or a heading. Written in our own words, never copied: a tip
+  the directions already say is cut. Chapter 3 has them; a chapter without them shows its tips alone.
+  `src` in the route files records where a fact came from and is not shown; the credits are in `CreditsSheet.svelte`.
 - Quest stops: `scripts/streetviews.py` (PLAN and STOPS). A run also shifts untouched steps when the maps it reads move a
   pin: keep only the lines and crops of the steps you meant to change.
 - Walkthroughs: `videos.json` maps a step or set id to YouTube videos (`videos.ts`); `Walkthrough.svelte` shows

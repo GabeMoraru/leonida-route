@@ -1,6 +1,6 @@
 <!-- One step of the route, opened mid-session to see how to play it: its ticket (who and where), what becomes missable,
-     bring / approach / tips, the walkthrough, the map (street view or region), reward / trophies, sources, the steps either side, and the
-     Done bar pinned at the thumb. The list row's title morphs into this screen's title. -->
+     bring / directions / approach / tips, a video for whoever is stuck, the map (street view or region), reward /
+     trophies, the steps either side, and the Done bar pinned at the thumb. The list row's title morphs into this screen's title. -->
 <script lang="ts">
   import {untrack} from 'svelte';
   import {navigator} from '../../app/navigation.svelte.ts';
@@ -15,6 +15,7 @@
   import ApproachGrid from '../parts/step/ApproachGrid.svelte';
   import BringList from '../parts/step/BringList.svelte';
   import Bullets from '../parts/step/Bullets.svelte';
+  import Directions from '../parts/step/Directions.svelte';
   import MissCallout from '../parts/step/MissCallout.svelte';
   import PonrGate from '../parts/step/PonrGate.svelte';
   import StepDoneBar from '../parts/step/StepDoneBar.svelte';
@@ -50,6 +51,7 @@
     <MissCallout {step} />
 
     <BringList {step} />
+    <Directions {step} />
     <ApproachGrid {step} />
 
     {#if tips.length}
@@ -59,7 +61,7 @@
       </section>
     {/if}
 
-    <Walkthrough id={step.id} coverLaterStills={step.type === 'story'} />
+    <Walkthrough id={step.id} coverLaterStills={step.type === 'story'} searchFor={step.t} />
 
     <!-- after the reading: a 330px map pushed Bring / Tips below the fold -->
     <StepMap {step} />

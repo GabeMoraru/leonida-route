@@ -7,6 +7,8 @@ export const openSettings = () => openSheet('Settings', SettingsSheet, {});
 /** the Add to Home Screen guide: a miniature iPhone acting out each tap (lazy: only Safari visitors see it) */
 export const openHomeScreenGuide = () =>
   openSheet('Add to Home Screen', () => import('./HomeScreenGuideSheet.svelte'), {});
+/** who the facts and maps come from */
+export const openCredits = () => openSheet('Credits', () => import('./CreditsSheet.svelte'), {});
 /** search every step, with the one filter menu */
 export const openSearch = () => openSheet('Search', () => import('./SearchSheet.svelte'), {});
 /** "I have an hour as Lucia" */

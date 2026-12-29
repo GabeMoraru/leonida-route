@@ -106,12 +106,12 @@ def resolve(reference):
     raise SystemExit(f"streetviews.py: unknown reference {reference!r}")
 
 # ── PLAN: step id -> (start, [(spot, label)], start label, link override (shows every spot of a kind)) ──
-JASON, RUSTY, STARLET, DELIGHTS = "vca:pl266", "vca:pl325", "boss:safehouses-starlet-motel", "vca:g1089608"
+JASON, RUSTY, STARLET, DELIGHTS = "vca:pl266", "vca:pl325", "vca:bsafehouse00Y", "vca:g1089608"
 RAUL, DUNK, KENTON = "gtadb:L4656", "boss:fences-dunk", "vca:g1090289"
 CAL, MOSES = ("vca:pl848", "Cal's house"), ("vca:g1090285", "Moses' garage")
 ANTIQUES, PENTHOUSE = "xy:-685,16.5", "vca:bgym015"
-JACK, BAYSIDE = "boss:nightclubs-jack-of-hearts", "boss:safehouses-bayside-apartments-201"
-AUTO_WORLD, TYRONE, YASMANI = "boss:fences-randy", "boss:fences-tyrone", "vca:g1090286"
+JACK, BAYSIDE = "gtadb:L172", "vca:bsafehouse002"
+AUTO_WORLD, TYRONE, YASMANI = "vca:g1090284", "vca:g1090287", "vca:g1090286"
 SPEEDSHOP, AJAX = "vca:pl2402", "vca:pl1869"
 KOLT_LOOP = [("vca:g1091955", "Brooks Boatworks"), ("vca:g1091959", "June Warehouse"), ("vca:g1091958", "Stash House"), ("vca:g1091957", "La Cascara Motel"),
              ("vca:g1091956", "Kingpin Bowling")]
@@ -160,7 +160,7 @@ PLAN = {
     "motel-sweep": (STARLET, [], "Starlet Motel", None),
     "afternoon-delight": (DELIGHTS, [], "Delights Cabaret", None),
     "checking-out": (STARLET, [], "Starlet Motel", None),
-    "car-service": ("boss:illegal-operations-slator-towing-inc", [("boss:fences-randy", "Leonida Auto World (Randy)")], "Slator Towing (chop shop)", None),
+    "car-service": ("vca:g1091979", [("vca:g1090284", "Leonida Auto World (Randy)")], "Slator Towing (chop shop)", None),
     "pre-heist": (RAUL, [], "Raul's planning room", None),
     "photo-shoot": ("vca:pl245", [], "The Borough Condominiums (roof)", None),
     "eddie": ("gtadb:L150", [], "Heathcliff Heights", None),
@@ -170,9 +170,9 @@ PLAN = {
     # xy: starts below are read off the pause maps in PowerPyx's walkthroughs
     "lost-drugs": (None, [("vca:ohidden-package-252", "Recreation Area (package in the tree)"), ("vca:pl5225", "Thorpe Adventures")], None, None),
     "ch1-checklist": (JASON, [], "Jason's house", None),
-    "dubious-1": ("boss:safehouses-bayside-apartments-201", [(ANTIQUES, "Evelyn Andrews Antiques")], "Bayside Apartments 201 (closet)", None),
+    "dubious-1": ("vca:bsafehouse002", [(ANTIQUES, "Evelyn Andrews Antiques")], "Bayside Apartments 201 (closet)", None),
     "andy": ("vca:bhiddenpackage221", [], "Andy's house", None),
-    "gang-starter": (None, KOLT_LOOP + SAN4SAN_LOOP, None, "https://www.gtaboss.gg/gta-6/map?category=illegal-operations"),
+    "gang-starter": (None, KOLT_LOOP + SAN4SAN_LOOP, None, None),
     "babysitting": ("xy:66.4,36.5", [("vca:bnightclub005", "The Vault"), ("vca:g1090337", "Vice Civic Center")], "Andrés' mansion, Starfish Island", None),
     "bird": (PENTHOUSE, [("vca:bhelipad007", "Coast Guard base")], "Penthouse, Pegassi Residences", None),
     # every place a quest sends you to that a map lists, in the order you go there
@@ -222,6 +222,7 @@ PLAN = {
         ("vca:v12", "Substation Y, Breakwater Quarry"),
         ("vca:vreactor", "Reactor 2, Turtle Head"),
     ], "Badger R&D radio tower", None),
+    "russo": ("vca:bstrangers012", [("gtadb:L2300", "José's apartment"), ("vca:beasteregg151", "Bunker 1, Sharktooth Island"), ("vca:vpine", "Bunker 2, west of Big Pine")], "José Bermúdez", None),
     "sinfrontera": ("gtadb:L3211", [], "Sinfrontera National Bank", None),
     "making-gainz": (RAUL, [(AJAX, "Ajax Gym")], "Raul's planning room", None),
     "end-of-road": ("vca:strailer2005", [(PENTHOUSE, "Penthouse, Pegassi Residences"), CAL], "Brian's Hangar", None),
@@ -256,11 +257,11 @@ PLAN = {
     "slre": ("vca:pl5101", [("gtadb:L365", "Hamlet Homewares"), ("xy:-248,-318.9", "First property"), ("xy:-278.7,-354.8", "Second property"), ("xy:-267,-319.6", "Last property")], "Mia's office (Caminos Associates)", None),
     "dubious-23": (ANTIQUES, [("xy:-734.6,65.8", "Maryam's house (the chase)")], "Evelyn Andrews Antiques", None),
     "top-billing": (JACK, [("vca:pl3002", "Peewees"), ("xy:-135.6,-72", "House party")], "Jack of Hearts", None),
-    "first-impressions": ("about:43,20.5", [("boss:banks-fleeca-ocean-beach", "Fleeca, south Ocean Beach"), ("xy:26.2,119.1", "Rialto Islands"), (BAYSIDE, "Bayside Apartments 201")], "Garage, Waxman Island", None),
+    "first-impressions": ("about:43,20.5", [("vca:g1090139", "Fleeca, south Ocean Beach"), ("xy:26.2,119.1", "Rialto Islands"), (BAYSIDE, "Bayside Apartments 201")], "Garage, Waxman Island", None),
     "crosstown-traffic": ("vca:g1091426", [("xy:-104.2,163", "Boatyard (Jason)"), ("xy:-57.3,75.3", "Metro station")], "Courtyard Bar (Lucia)", None),
     "credit-check": (None, [("vca:pl1781", "Vice Vinyl (gate intercom nearby)"), ("vca:bbank001", "Fleeca, Washington Beach"), ("vca:bbank015", "Fleeca, Ocean Beach (North)"),
                             ("vca:g1090139", "Fleeca, Ocean Beach (South)"), (BAYSIDE, "Bayside Apartments 201")], None, None),
-    "audacity": ("boss:side-missions-the-unknown-stuntman-papa-audacity", [("xy:-107.2,149.6", "La Perle garage"), ("vca:pl442", "Peacock Bay condos"), ("vca:pl461", "Neo Paloma Apartments (launch party)")], "Papa Audacity's tent", None),
+    "audacity": ("vca:brandomevent071", [("xy:-107.2,149.6", "La Perle garage"), ("vca:pl442", "Peacock Bay condos"), ("vca:pl461", "Neo Paloma Apartments (launch party)")], "Papa Audacity's tent", None),
     "missing-link": ("vca:pl4585", [("about:-529,-292", "Cockfight warehouse"), ("xy:42.1,143.9", "Alligator pool")], "Sloppy Molly's", None),
     "brother": ("vca:bbar026", [("xy:-277.4,66", "Market deal")], "El Rincon Notorio", None),
     "cooties": ("xy:-62.6,96.7", [("vca:g1091970", "Sound4Sound Studio")], "Music video shoot, Crosstown", None),
@@ -301,7 +302,7 @@ STOPS = {
     "credit-check": [[1], [2, 3, 4], [5]], "race-yago": [[0], [], []], "audacity": [[0], [1], [2], [], [3]], "company-property": [[0], [1], [], []],
     "safe-word": [[0], [], [1], ["Cemetery"], [0]], "mall-rats": [[0], ["Mall jewelry store"]], "cooties": [[0], [], [], [1]], "hidden-charges": [[0], [], [1], [1, 2, 3]],
     "bricked-up": [[0], [], [1]], "gear-up": [[], [1, 2, 3, 4, 5, 6]], "final-flush": [[1, 2], [3], [4]], "ufo": [[0, 1, 2, 3, 4, 5, 6, 7], ["Radio-tower compound"]],
-    "russo": [[0, 1], [2, 3]], "no-paws": [[0, 1, 2, 3], ["Mansion, north Starfish Island"]], "kenton": [[0], [1, 2, 3, 4, 5, 6, 7], [8]], "party-hard": [[1], [2], [3], [3]],
+    "no-paws": [[0, 1, 2, 3], ["Mansion, north Starfish Island"]], "kenton": [[0], [1, 2, 3, 4, 5, 6, 7], [8]], "party-hard": [[1], [2], [3], [3]],
     "photo-shoot": [[0], [], ["Under-highway gunfight"]], "pilot-pete": [[0], [1], [2], [3, 4, 5]], "bad-driver": [[0], []], "shayna": [[], [0], [1]],
     "too-much-baggage": [[0], [1], [2], ["Restroom by the security office"]], "amateur-hour": [[0], [1], [], [2], ["Alley deal"], ["Motel"]], "childs-play": [[0], [1], [], []],
     "power-play": [[0], [], []], "prep-missions": [[1], [2], [3, 4], [5]], "vcia-takedown": [[0], [1, 2], ["Construction yard"], [3]], "vaults": [[0], [], []], "randy-late": [[0], []],

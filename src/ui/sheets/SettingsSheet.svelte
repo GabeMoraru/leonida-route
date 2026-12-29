@@ -1,5 +1,5 @@
 <!-- Settings: progress (current mission, story outcomes, counts), backup, the account (when the backend is on), Add to
-     Home Screen (its demo, again), and about. -->
+     Home Screen (its demo, again), and about (the credits). -->
 <script lang="ts">
   import appConfig from '../../../app.config.ts';
   import {account, signInWithGoogle, signOut, signOutAnyway} from '../../app/account.ts';
@@ -17,7 +17,7 @@
   import {glideOnReflow} from '../parts/glideOnReflow.ts';
   import BackupGroup from '../parts/sheets/BackupGroup.svelte';
   import Switch from '../parts/sheets/Switch.svelte';
-  import {openHomeScreenGuide, openStoryPicker} from './index.ts';
+  import {openCredits, openHomeScreenGuide, openStoryPicker} from './index.ts';
 
   const stepsDone = $derived(countDone(progressDocument.value, STEPS));
   const storyDone = $derived(countDone(progressDocument.value, STORY_STEPS));
@@ -102,9 +102,10 @@
   <p class="groupLabel">About</p>
   <ul class="group">
     <li class="groupRow">{appConfig.name}</li>
-    <li class="groupRow about">
-      Content compiled from PowerPyx, VGC, KeenGamer, GTA Boss, vice-city.app and others; map imagery © Rockstar Games.
-      Not affiliated with Rockstar.
+    <li>
+      <button class="groupRow" id="openCredits" onclick={openCredits}>
+        Credits<span class="detail"><Icon name="chevron" /></span>
+      </button>
     </li>
   </ul>
 </div>
@@ -158,9 +159,5 @@
   .counts strong {
     font-size: var(--font-size-body);
     color: var(--color-text);
-  }
-  .about {
-    font: var(--font-footnote);
-    color: var(--color-text-muted);
   }
 </style>

@@ -13,6 +13,11 @@ try {
       stepId,
     );
     await waitForStillness(page);
+    // the directions are the way to play a step: the video waits folded, and nothing on the step opens another page
+    assert.equal(await page.locator('.walkthrough .still').count(), 0, `${stepId}: the video waits folded`);
+    assert.equal(await page.locator('a[href^="http"]').count(), 0, `${stepId} has no outside links`);
+    await page.locator('.walkthrough .stuck').click();
+    await waitForStillness(page);
   };
 
   await showStep('wtvc');

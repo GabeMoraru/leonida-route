@@ -51,16 +51,6 @@
   );
   const tipBullets = $derived(set ? set.tips.flatMap((tip) => toBullets(tip).items) : []);
   const rewardBullets = $derived(set ? toBullets(set.reward).items : []);
-  const sources = $derived(
-    (set?.src ?? []).flatMap((url) => {
-      try {
-        return [{url, host: new URL(url).hostname.replace(/^www\./, '')}];
-      } catch {
-        return [];
-      }
-    }),
-  );
-
   const toggleExpanded = (itemId: string) => (expandedItemId = expandedItemId === itemId ? null : itemId);
 </script>
 
@@ -145,15 +135,6 @@
         Show {Math.min(COLLECTIBLE_PAGE_SIZE, page.hiddenCount)} more<span class="serial">{page.hiddenCount} left</span>
       </button>
     {/if}
-
-    {#if sources.length}
-      <p class="sources">
-        Sources
-        {#each sources as source (source.url)}<a href={source.url} target="_blank" rel="noopener">
-            {source.host}
-          </a>{/each}
-      </p>
-    {/if}
   {/if}
 </Screen>
 
@@ -212,21 +193,5 @@
   }
   .more .serial {
     color: var(--color-text-muted);
-  }
-  .sources {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-1) var(--space-3);
-    margin: var(--space-6) 0 0;
-    font: var(--font-footnote);
-    color: var(--color-text-faint);
-  }
-  .sources a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap-min);
-    color: var(--color-text-muted);
-    text-underline-offset: 3px;
   }
 </style>
