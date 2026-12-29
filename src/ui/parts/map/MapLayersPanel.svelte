@@ -1,7 +1,7 @@
 <!-- What the map prints: the route's pins (the list's filters, shared; whether pins off the way ahead print faint),
-     the collectible sets drawn as silver diamonds (unfound only), and a two-line key to the inks. -->
+     the collectible sets and place layers drawn as silver diamonds (unfound only), and a two-line key to the inks. -->
 <script lang="ts">
-  import {lazyData, loadCollectibles} from '../../../app/lazyData.svelte.ts';
+  import {lazyData, loadCollectibles, loadPlaces} from '../../../app/lazyData.svelte.ts';
   import {preferencesDocument, progressDocument} from '../../../app/progress.svelte.ts';
   import {haptic} from '../../../kit/haptics.ts';
   import {pulse} from '../../../kit/transitions.ts';
@@ -30,6 +30,7 @@
     {label: 'Any time', chapter: null},
   ].filter(({chapter}) => CHAPTERS.some((each) => each.number === chapter));
   void loadCollectibles();
+  void loadPlaces();
 
   const preferences = $derived(preferencesDocument.value);
   const WHO_OPTIONS = [
@@ -46,6 +47,23 @@
       label: data.isCardSet(set) ? 'Cards · ' + data.setLabel(set) : set.label,
       left: (data.COLLECTIBLES_BY_SET.get(set.id) ?? []).filter((item) => !found[item.id]).length,
       on: preferences.mapCollectibleSets.includes(set.id),
+    }));
+  });
+
+  const placeGroups = $derived.by(() => {
+    const data = lazyData.places;
+    if (!data) return null;
+    const found = progressDocument.value.found;
+    return data.PLACE_GROUPS.map((group) => ({
+      ...group,
+      layers: data.PLACE_LAYERS.filter((layer) => layer.group === group.id).map((layer) => {
+        const count = data.PLACES.filter((place) => place.set === layer.id && !found[place.id]).length;
+        return {
+          ...layer,
+          on: preferences.mapCollectibleSets.includes(layer.id),
+          detail: count + (layer.once ? ' left' : ''),
+        };
+      }),
     }));
   });
 
@@ -115,6 +133,13 @@
   {:else}
     <p class="note">Loading sets…</p>
   {/if}
+
+  {#each placeGroups ?? [] as group (group.id)}
+    <h2 class="sectionLabel">{group.label}</h2>
+    {#each group.layers as layer (layer.id)}
+      {@render toggleRow('mapSet-' + layer.id, layer.label, layer.on, () => toggleSet(layer.id), layer.detail)}
+    {/each}
+  {/each}
 
   <h2 class="sectionLabel">Key</h2>
   <ul class="key">

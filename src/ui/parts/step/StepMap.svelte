@@ -1,5 +1,6 @@
 <!-- Where a step happens, two levels deep: the street-level crop (default, when the step has one) or the region on
-     the poster; the location in words, the exact-spot link, the big map; numbered spots that switch street views. -->
+     the poster; the location in words, the exact-spot link, the big map. Above it, one chip per place the step sends
+     you to: each opens that place's own street view. -->
 <script lang="ts">
   import {loadStreetViews, lazyData} from '../../../app/lazyData.svelte.ts';
   import {showStepOnMap} from '../../../app/navigation.svelte.ts';
@@ -33,11 +34,15 @@
       .replace(/\s+/g, ' ')
       .trim(),
   );
+  // the step's link opens its first place (or all of them, linkAll): any other place is searched by its own name
+  const shownSpot = $derived(level === 'street' && view && view !== views[0] && view.focus !== 'pin' ? view.focus : 0);
   const exactLink = $derived(
-    position?.link
+    position?.link && (position.linkAll || !shownSpot)
       ? {url: position.link, label: position.linkAll ? 'All spots on GTA Boss' : 'Open exact spot'}
       : {
-          url: 'https://www.google.com/search?q=' + encodeURIComponent(`GTA 6 ${cleanTitle} location map`),
+          url:
+            'https://www.google.com/search?q=' +
+            encodeURIComponent(`GTA 6 ${shownSpot ? spotLabel(shownSpot) : cleanTitle} location map`),
           label: position?.pos ? 'Search guides' : 'Find exact spot',
         },
   );
@@ -75,36 +80,7 @@
       {/if}
     </div>
 
-    <div class={['box', loading && 'skeleton']}>
-      {#if !loading}
-        {#key level === 'street' ? view.img : 'region'}
-          <div class="layer" transition:rise={{y: 0, duration: 260}}>
-            {#if level === 'street'}
-              <StreetView {view} title={pinLabel} {pinLabel} {spotLabel} />
-            {:else}
-              <RegionMap {step} />
-            {/if}
-          </div>
-        {/key}
-      {/if}
-    </div>
-
-    {#key locationKey}
-      <p class="location" in:rise={{y: 4}}>
-        {#if level === 'street' && view}
-          <span class="label"><Icon name="pin" />{view.focus === 'pin' ? pinLabel : spotLabel(view.focus)}</span>
-          {#if view.road}<span>near {view.road}</span>{/if}
-          {#if view.focus === 'pin'}<span>exact start</span>{/if}
-        {:else if position?.pos}
-          <span class="label"><Icon name="pin" />{pinLabel}</span><span>exact start</span>
-        {:else if spots.length}
-          <span class="label">{spots.length} exact spot{spots.length > 1 ? 's' : ''}</span>
-        {:else}
-          <span class="label approximate">Approx. area: {districtNameOf(step)}</span><span>exact spot unknown</span>
-        {/if}
-      </p>
-    {/key}
-
+    <!-- every place the step sends you to, each with a map of its own -->
     {#if spots.length && spots.length <= 8 && !onlySpotAlreadyShown}
       <div class="spots">
         {#if pinChip}
@@ -137,6 +113,36 @@
         </select>
       </label>
     {/if}
+
+    <div class={['box', loading && 'skeleton']}>
+      {#if !loading}
+        {#key level === 'street' ? view.img : 'region'}
+          <div class="layer" transition:rise={{y: 0, duration: 260}}>
+            {#if level === 'street'}
+              <StreetView {view} title={pinLabel} {pinLabel} {spotLabel} />
+            {:else}
+              <RegionMap {step} />
+            {/if}
+          </div>
+        {/key}
+      {/if}
+    </div>
+
+    {#key locationKey}
+      <p class="location" in:rise={{y: 4}}>
+        {#if level === 'street' && view}
+          <span class="label"><Icon name="pin" />{view.focus === 'pin' ? pinLabel : spotLabel(view.focus)}</span>
+          {#if view.road}<span>near {view.road}</span>{/if}
+          {#if view.focus === 'pin'}<span>exact start</span>{/if}
+        {:else if position?.pos}
+          <span class="label"><Icon name="pin" />{pinLabel}</span><span>exact start</span>
+        {:else if spots.length}
+          <span class="label">{spots.length} exact spot{spots.length > 1 ? 's' : ''}</span>
+        {:else}
+          <span class="label approximate">Approx. area: {districtNameOf(step)}</span><span>exact spot unknown</span>
+        {/if}
+      </p>
+    {/key}
 
     <div class="mapActions">
       {#if pointOf(step)}

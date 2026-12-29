@@ -91,7 +91,10 @@ export function stepMarks(
   return marks;
 }
 
-/** pins for the unfound items of the sets drawn on the map (and `focusedId`, found or not) */
+/** place layers share the map's list of drawn sets with the collectibles */
+export const isPlaceLayerId = (setId: string) => setId.startsWith('places-');
+
+/** pins for the unfound items (collectibles, places) of the sets drawn on the map (and `focusedId`, found or not) */
 export function collectibleMarks(
   items: Collectible[],
   found: Record<string, true>,

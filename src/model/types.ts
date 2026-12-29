@@ -96,6 +96,17 @@ export interface Collectible {
   note: string;
   /** key into the street views */
   view?: string;
+  /** on one community map only: verify in game */
+  unv?: boolean;
+}
+
+/** a layer of the Map tab that no checklist counts: shops, services, loot, secrets */
+export interface PlaceLayer {
+  id: string;
+  group: 'services' | 'loot' | 'finds' | 'activities';
+  label: string;
+  /** picked up or found once: its places can be marked found (else they are always there) */
+  once: boolean;
 }
 
 export type TrophyTier = 'Platinum' | 'Gold' | 'Silver' | 'Bronze';

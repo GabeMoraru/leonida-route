@@ -9,7 +9,7 @@
   import {mapMemory} from '../parts/map/mapMemory.ts';
   import {chapterInk} from '../parts/chapterInk.ts';
   import {untrack} from 'svelte';
-  import {lazyData, loadCollectibles} from '../../app/lazyData.svelte.ts';
+  import {lazyData, loadCollectibles, loadPlaces} from '../../app/lazyData.svelte.ts';
   import {currentStoryStep, preferencesDocument, progressDocument} from '../../app/progress.svelte.ts';
   import {popIn, popOut} from '../../kit/transitions.ts';
   import Screen from '../../kit/ui/Screen.svelte';
@@ -23,6 +23,7 @@
     clusterOpensByZooming,
     collectibleMarks,
     filtersActive,
+    isPlaceLayerId,
     scaleForMapWidths,
     stepMarks,
     type MapCluster,
@@ -87,29 +88,28 @@
       Math.abs(upNextCamera.x - settledCamera.x) + Math.abs(upNextCamera.y - settledCamera.y) < 2 &&
       Math.abs(upNextCamera.scale / settledCamera.scale - 1) < 0.01,
   );
+  const mapItems = $derived([...(lazyData.collectibles?.COLLECTIBLES ?? []), ...(lazyData.places?.PLACES ?? [])]);
   const itemMarks = $derived(
-    lazyData.collectibles
-      ? collectibleMarks(
-          lazyData.collectibles.COLLECTIBLES,
-          progressDocument.value.found,
-          preferencesDocument.value.mapCollectibleSets,
-          shownCollectibleId,
-        )
-      : [],
+    collectibleMarks(
+      mapItems,
+      progressDocument.value.found,
+      preferencesDocument.value.mapCollectibleSets,
+      shownCollectibleId,
+    ),
   );
   const marks = $derived([...routeMarks, ...itemMarks]);
   const selectedMark = $derived(marks.find((mark) => mark.key === selectedKey) ?? null);
   const selectedStep = $derived(selectedMark?.kind === 'step' ? stepById(selectedMark.id) : null);
   const selectedItem = $derived(
-    selectedMark?.kind === 'collectible'
-      ? (lazyData.collectibles?.COLLECTIBLES.find((item) => item.id === selectedMark.id) ?? null)
-      : null,
+    selectedMark?.kind === 'collectible' ? (mapItems.find((item) => item.id === selectedMark.id) ?? null) : null,
   );
   const filtering = $derived(filtersActive(preferencesDocument.value));
 
-  // collectible layers load their chunk the first time one is on
+  // collectible and place layers load their chunk the first time one is on
   $effect(() => {
-    if (preferencesDocument.value.mapCollectibleSets.length) void loadCollectibles();
+    const setIds = preferencesDocument.value.mapCollectibleSets;
+    if (setIds.some(isPlaceLayerId)) void loadPlaces();
+    if (!setIds.every(isPlaceLayerId)) void loadCollectibles();
   });
 
   const inkOf = (mark: MapMark) => (mark.kind === 'collectible' ? 'var(--foil-mid)' : chapterInk(mark.chapter));
@@ -312,11 +312,7 @@
     {#if drawer === 'card' && selectedStep && selectedMark}
       <MapStepCard step={selectedStep} ink={inkOf(selectedMark)} onclose={closeDrawer} />
     {:else if drawer === 'card' && selectedItem}
-      <MapCollectibleCard
-        item={selectedItem}
-        setLabel={lazyData.collectibles?.COLLECTIBLE_SETS.find((set) => set.id === selectedItem.set)?.label ?? ''}
-        onclose={closeDrawer}
-      />
+      <MapCollectibleCard item={selectedItem} onclose={closeDrawer} />
     {:else if drawer === 'list'}
       <MapClusterList marks={listMarks} {inkOf} onpick={select} onclose={closeDrawer} />
     {:else if drawer === 'layers'}

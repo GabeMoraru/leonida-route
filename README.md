@@ -13,7 +13,7 @@ Coming from the Mac guide? Settings › Backup › Import its progress.json.
   of no return, chapters with every step in play order.
 - **Step**: where to go (street-level map crop and the region), what to bring, the approach, tips, reward, trophies,
   sources. Story outcomes sit under scratch-off foil: rub it with a thumb to see.
-- **Map**: the Leonida poster with every step's pin and collectible layers; it flies to whatever you ask it to show.
+- **Map**: the Leonida poster with every step's pin and layers of collectibles, shops, loot and secrets; it flies to whatever you ask it to show.
 - **Checklists**: collectible sets, trophies, gang operations. **Story**: spoiler-safe recaps, the best-ending
   tracker, money, a cheat sheet.
 
