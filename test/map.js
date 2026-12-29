@@ -58,11 +58,18 @@ try {
   const chips = page.locator('.stepMap .spotChip');
   await chips.first().waitFor();
   const chipTexts = (await chips.allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim());
-  assert.deepEqual(chipTexts, ['1 Delights Cabaret', '2 Boatyard', '3 Car wash', "4 Dunk's trailer"]);
+  assert.deepEqual(chipTexts, [
+    '1 Starlet Motel',
+    '2 Delights Cabaret',
+    "3 Dunk's trailer",
+    '4 Boatyard',
+    '5 Car wash',
+    "6 Dunk's trailer",
+  ]);
   assert.equal(await page.locator('.stepTicket .ticketStub li').count(), chipTexts.length);
-  await chips.nth(1).click();
+  await chips.nth(3).click();
   await page.locator('.stepMap .spotChip[aria-pressed=true]', {hasText: 'Boatyard'}).waitFor();
-  await page.locator('.streetView .spot.focus', {hasText: '2'}).waitFor();
+  await page.locator('.streetView .spot.focus', {hasText: '4'}).waitFor();
   console.log("Passed a step's places");
   assert.deepEqual(page.errors, []);
 } finally {

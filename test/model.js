@@ -180,14 +180,13 @@ for (const step of STEPS) {
 const stopNumbers = (id) => mapStopsOf(STEP_BY_ID.get(id)).map((stop) => [stop.number, stop.name, stop.place]);
 assert.deepEqual(
   mapStopsOf(STEP_BY_ID.get('girls-trip')).map((stop) => stop.number + ' ' + stop.name),
-  ['1 Delights Cabaret', '2 Boatyard', '3 Car wash', "4 Dunk's trailer"],
+  ['1 Starlet Motel', '2 Delights Cabaret', "3 Dunk's trailer", '4 Boatyard', '5 Car wash', "6 Dunk's trailer"],
 );
-assert.deepEqual(stopNumbers('breakfast-run').slice(1), [
-  ['2a', "Uncle Jack's Liquor", 1],
-  ['2b', 'Thrift store', null],
-  ['2c', 'Ambrosia Liquors (last robbery)', 2],
+assert.deepEqual(stopNumbers('ufo').slice(-2), [
+  ['1h', 'Abandoned car (possible spawn)', 7],
+  ['2', 'Radio-tower compound', null],
 ]);
-assert.equal(markNumberOf(mapStopsOf(STEP_BY_ID.get('slam-dunk')), 1), '2·3', 'one place for two lines');
+assert.equal(markNumberOf(mapStopsOf(STEP_BY_ID.get('slam-dunk')), 0), '1·4', 'one place for two lines');
 assert.deepEqual(
   spreadMarks(
     [

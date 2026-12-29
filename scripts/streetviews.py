@@ -107,7 +107,7 @@ def resolve(reference):
 
 # ── PLAN: step id -> (start, [(spot, label)], start label, link override (shows every spot of a kind)) ──
 JASON, RUSTY, STARLET, DELIGHTS = "vca:pl266", "vca:pl325", "vca:bsafehouse00Y", "vca:g1089608"
-RAUL, DUNK, KENTON = "gtadb:L4656", "boss:fences-dunk", "vca:g1090289"
+RAUL, DUNK, KENTON = "gtadb:L4656", "vca:g1090288", "vca:g1090289"
 CAL, MOSES = ("vca:pl848", "Cal's house"), ("vca:g1090285", "Moses' garage")
 ANTIQUES, PENTHOUSE = "xy:-685,16.5", "vca:bgym015"
 JACK, BAYSIDE = "gtadb:L172", "vca:bsafehouse002"
@@ -149,15 +149,16 @@ PLAN = {
     "just-moved-in": ("vca:g1090182", [], "Alpha convenience store", None),
     "play-nurse": (STARLET, [], "Starlet Motel", None),
     "lucia-errands-ch2": (None, [("vca:g1091299", "Pearl House salon"), ("vca:g1091265", "Bargain World"), ("vca:pl2413", "Gellhorn Outfitters")], None, None),
-    "moses-intro": ("vca:hplacegellhornwatkins", [], "Watkins Auto Parts", None),
+    "moses-intro": ("vca:g1090285", [], "Moses' garage", None),
     "daily-driver": ("vca:pl968", [MOSES], "Old Traders Union building", None),
-    "alvan-start": ("vca:bsidemission032", [("vca:brandomevent722", "Abandoned warehouse (across from Moses)")], "Missing-person posters, Starlet reception", None),
+    "alvan-start": ("vca:bsidemission032", [("vca:brandomevent722", "Abandoned warehouse (north of Moses)"), ("vca:beasteregg2Y1", "Junkyard (pink car)"),
+                                                ("vca:brandomevent462", "Trailer by the water tower"), ("vca:brandomevent716", "Sunken car")], "Missing-person posters, Starlet reception", None),
     "behind-on-payments": (STARLET, [], "Starlet Motel reception", None),
     "coffee-break": (STARLET, [], "Starlet Motel", None),
     "impounded-vehicle": ("vca:bpolicestation014", [], "Port Gellhorn impound lot", None),
-    "avery-pawn": ("vca:g1090175", [], "Avery Pawn", None),
-    "kingpin-ch2": ("boss:illegal-operations-kingpin-bowling", [("boss:illegal-operations-brooks-boatworks", "Brooks Boatworks (Kolt loop)")], "Kingpin Bowling", None),
-    "bret-intro": ("boss:fences-killtelligence-provisions", [], "Killtelligence Provisions (Bret)", None),
+    "avery-pawn": ("vca:g1090175", [(DUNK, "Dunk's trailer")], "Avery Pawn", None),
+    "kingpin-ch2": ("vca:g1091956", [("vca:g1091955", "Brooks Boatworks (Kolt loop)")], "Kingpin Bowling", None),
+    "bret-intro": ("vca:g1090291", [], "Killtelligence Provisions (Bret)", None),
     "wyman-dominator": (STARLET, [], "Starlet Motel parking lot", None),
     "motel-sweep": (STARLET, [], "Starlet Motel", None),
     "afternoon-delight": (DELIGHTS, [], "Delights Cabaret", None),
@@ -250,11 +251,11 @@ PLAN = {
     "clear-skies": ("vca:bpublictransport034", [("vca:bbar014", "Chicky's Tiki Bar (Brian)"), ("vca:bpublictransport016", "Southpoint Airfield (swamp airstrip)"), ("vca:pl1561", "Henry J Edwards Airport (NW airstrip)"), ("about:-434.3,-325.3", "Shore east of Watson Bay")], "Sherwin Boatworks seaplane, Southwind", None),
     "swamped": ("vca:pl326", [("xy:-494.1,-175.3", "Kingfishers camp")], "Brian's Marina", None),
     "recalibration": (JASON, [("xy:-311.1,-649.4", "Liquor store (six-pack)"), ("about:-191.6,-600.2", "Fishing spot"), CAL], "Jason's house", None),
-    "ambulance-chaser": (STARLET, [("xy:-384.8,217.3", "Ambulance crash")], "Starlet Motel", None),
-    "girls-trip": (DELIGHTS, [("xy:-639,447.2", "Boatyard"), ("xy:-622.6,428", "Car wash"), (DUNK, "Dunk's trailer")], "Delights Cabaret", None),
-    "kyle-farm": (STARLET, [("xy:-403.7,404.5", "Airstrip, McKittrick Farm"), ("boss:illegal-operations-farm-fix-meth-lab", "Gang compound (Farm Fix)")], "'Pilot Wanted' flyer, Starlet Motel", None),
+    "ambulance-chaser": (STARLET, [("xy:-505.5,363.2", "Barn"), ("xy:-384.8,217.3", "Ambulance crash")], "Starlet Motel", None),
+    "girls-trip": (STARLET, [(DELIGHTS, "Delights Cabaret"), (DUNK, "Dunk's trailer"), ("xy:-639,447.2", "Boatyard"), ("xy:-622.6,428", "Car wash")], "Starlet Motel", None),
+    "kyle-farm": (STARLET, [("xy:-403.7,404.5", "Airstrip, McKittrick Farm"), ("vca:g1091966", "Gang compound (Farm Fix)")], "'Pilot Wanted' flyer, Starlet Motel", None),
     "slam-dunk": (DUNK, [("xy:-658.1,420.3", "Kolts compound at the docks"), ("xy:-748,327.4", "Wild Hog airstrip")], "Dunk's trailer", None),
-    "breakfast-run": ("vca:pl310", [("vca:g1090271", "Uncle Jack's Liquor"), ("vca:g1090270", "Ambrosia Liquors (last robbery)")], "Hank's Waffles (the diner)", None),
+    "breakfast-run": (STARLET, [("vca:pl310", "Hank's Waffles (the diner)"), ("vca:g1090271", "Uncle Jack's Liquor"), ("vca:g1090270", "Ambrosia Liquors (last robbery)")], "Starlet Motel", None),
     "billy-ch2": ("vca:pl512", [("xy:-640.1,390.2", "Armored-truck job (meet Billy)")], "Thrillbilly Mud Club", None),
     "dealers-choice": (JACK, [(TYRONE, "Tyrone's complex"), ("xy:-77.4,117.2", "Deal"), ("xy:-166.8,-208.4", "Pawn shop, Southside")], "Jack of Hearts", None),
     "mami": ("vca:g1091405", [("xy:-289.1,-332.9", "Run-down house, Hamlet"), ("vca:pl5101", "Mia's office, Hamlet")], "Los Bollos, Peacock Bay", None),
@@ -305,7 +306,7 @@ PLAN = {
 STOPS = {
     "gone-fishing": [[], [1], [2]], "down-to-earth": [[0], [1], [2, 3, 4], [5]], "prologue": [[0], [1], ["Coffee shop"]], "recalibration": [[0], [1], [3], [2], [3]], "kirk-1": [[0], [1], [2], [3, 4, 5]],
     "swamped": [[0], [1], []], "don-gone": [[0], [], []], "home-sweet-home": [[0], []], "discharge-time": [[0], []],
-    "kyle-farm": [[0], [1, 2]], "slam-dunk": [[0], [1], [1], [2]], "breakfast-run": [[0], [1, "Thrift store", 2]], "checking-out": [[0], [0], []],
+    "girls-trip": [[0], [1], [2], [3], [4], [2]], "kyle-farm": [[0], [1], [2], [1]], "slam-dunk": [[0], [1], [2], [0]], "checking-out": [[0], [0], []],
     "street-race": [[0], []], "boobie-time": [[0], [1, 2], [3], [4]], "heders": [[], [0], [1], [2], [3]], "bumper": [[0], [1], [2], []], "jewelry": [[0], [1, 2, 3]],
     "slre": [[0], [1], [2, 3, 4]], "dubious-23": [[0], ["Motel next door"], [1]], "caught-slipping": [[0], [], [1]], "crosstown-traffic": [[0], [1], [], [2], []],
     "credit-check": [[1], [2, 3, 4], [5]], "race-yago": [[0], [], []], "audacity": [[0], [1], [2], [], [3]], "company-property": [[0], [1], [], []],
