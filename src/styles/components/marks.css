@@ -1,0 +1,131 @@
+/* What you tap or fill in: checks, segmented controls, link buttons, meters, stamps; then the page-wide focus,
+   selection and reduced-motion rules, last so they win. */
+
+/* a round check: done / found / earned */
+.check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.check .box {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-small);
+  box-shadow: inset 0 0 0 2px var(--color-line-strong);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+.check .box svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--color-on-success);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset var(--duration-base) var(--ease-out);
+}
+.check:is([aria-pressed='true'], [aria-checked='true']) .box {
+  background: var(--color-success);
+  box-shadow: none;
+}
+.check:is([aria-pressed='true'], [aria-checked='true']) .box svg {
+  stroke-dashoffset: 0;
+}
+
+/* an iOS segmented control */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: calc(var(--radius-small) + 2px);
+  background: var(--color-surface-raised);
+}
+.segmented button {
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  font: 600 var(--font-size-callout) / 1 var(--font-family-text);
+  color: var(--color-text-muted);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+.segmented button[aria-checked='true'] {
+  background: var(--color-surface-pressed);
+  color: var(--color-text);
+  box-shadow: var(--shadow-raised);
+}
+
+/* an inline text link-button: inline padding grows its tap box to 44 px without moving the lines around it */
+.linkButton {
+  display: inline;
+  min-height: var(--tap-min);
+  padding: 13px 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+
+/* a progress bar in ink */
+.meter {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  overflow: hidden;
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--meter-ink, var(--color-success));
+  /* the full bar, slid back out of the clipped track by what is left: a transform (no layout per frame), and unlike
+     scaleX its rounded end keeps its shape at any fraction */
+  transform: translateX(calc((var(--fraction, 0) - 1) * 100%));
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+/* the rubber stamp's ink (DONE, COMPLETE): lime, a double rule, display caps; each stamp sets its own size and place */
+.stampInk {
+  border: 3px double var(--color-success);
+  border-radius: var(--radius-small);
+  font-family: var(--font-family-display);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-success);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* reduced motion: whatever still transitions (colors, opacity) settles within the short fade the kit allows */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: var(--duration-fast) !important;
+  }
+}

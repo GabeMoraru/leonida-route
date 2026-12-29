@@ -45,7 +45,7 @@ python3 scripts/streetviews.py   # map pins + street-view crops for its PLAN ste
 | `src/app/`                      | state and the changes a tap makes                                           |
 | `src/ui/`                       | `screens/`, `sheets/`, `parts/`, `scenes/`                                  |
 | `src/kit/`                      | the base: navigation, sheets, motion, stage, saves, backend, offline, guide |
-| `src/styles/`                   | the look: `theme.css` tokens, `components.css`                              |
+| `src/styles/`                   | the look: `theme.css` tokens, `components.css` (one file per family)        |
 | `brand/`, `public/`             | icon art, map poster master; generated icons, launch screens, the worker    |
 | `scripts/`                      | shell plugin, assets, create-app, sync-base, parallel check                 |
 | `test/`                         | Playwright and Node suites; `support/` harness, scenes, CI groups           |

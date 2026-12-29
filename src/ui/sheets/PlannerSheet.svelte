@@ -4,50 +4,20 @@
 <script lang="ts">
   import {openStep, showTab} from '../../app/navigation.svelte.ts';
   import {currentStoryStep, preferencesDocument, progressDocument} from '../../app/progress.svelte.ts';
-  import {haptic} from '../../kit/haptics.ts';
   import type {SheetProps} from '../../kit/sheets.svelte.ts';
   import {rise} from '../../kit/transitions.ts';
   import {WHO_LABEL, shortTitle, stepById, type Step} from '../../model/guide.ts';
   import {MONEY_GATES} from '../../model/money.ts';
-  import {PLANNER_MINUTES, planSession, type PlannedStep, type PlannerChoice} from '../../model/planner.ts';
+  import {planSession, type PlannedStep} from '../../model/planner.ts';
   import {isAvailable} from '../../model/story.ts';
+  import PlannerControls from '../parts/sheets/PlannerControls.svelte';
   import SheetStepList from '../parts/sheets/SheetStepList.svelte';
-  import {radioGroupKeys} from '../parts/radioGroupKeys.ts';
 
   let {close}: SheetProps = $props();
 
-  const preferences = $derived(preferencesDocument.value);
   const makePlan = () =>
     planSession(progressDocument.value, preferencesDocument.value.planner, progressDocument.value.money.checking);
   let plan = $state.raw(makePlan());
-
-  const CONTROLS = [
-    {key: 'minutes', label: 'Time', options: PLANNER_MINUTES},
-    {
-      key: 'who',
-      label: 'Playing as',
-      options: [
-        ['any', WHO_LABEL.any],
-        ['J', WHO_LABEL.J],
-        ['L', WHO_LABEL.L],
-      ],
-    },
-    {
-      key: 'timeOfDay',
-      label: 'In game',
-      options: [
-        ['any', 'Any time'],
-        ['day', 'Day'],
-        ['night', 'Night'],
-      ],
-    },
-  ] as const;
-  function choose(key: keyof PlannerChoice, value: string | number) {
-    if (preferences.planner[key] === value) return;
-    (preferences.planner as Record<keyof PlannerChoice, string | number>)[key] = value;
-    plan = makePlan();
-    haptic();
-  }
 
   const plannedById = $derived(
     new Map(
@@ -98,23 +68,7 @@
   </li>
 {/snippet}
 
-<div class="controls">
-  {#each CONTROLS as control (control.key)}
-    <span class="controlLabel" id="plannerLabel-{control.key}">{control.label}</span>
-    <div class="segmented" role="radiogroup" {@attach radioGroupKeys} aria-labelledby="plannerLabel-{control.key}">
-      {#each control.options as [value, label] (value)}
-        <button
-          role="radio"
-          id="planner-{control.key}-{value}"
-          aria-checked={preferences.planner[control.key] === value}
-          onclick={() => choose(control.key, value)}
-        >
-          {label}
-        </button>
-      {/each}
-    </div>
-  {/each}
-</div>
+<PlannerControls onchange={() => (plan = makePlan())} />
 
 {#key plan}
   <div in:rise={{y: 12, duration: 300}}>
@@ -189,21 +143,6 @@
   }
   .from strong {
     color: var(--color-text);
-  }
-  .controls {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-  }
-  .controlLabel {
-    font: var(--font-caption);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-  }
-  .controls .segmented button {
-    min-height: var(--tap-min);
   }
   .stops {
     margin: 0;
