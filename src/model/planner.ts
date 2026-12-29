@@ -28,7 +28,7 @@ const PHONE_TASK_IDS = new Set(['lorena-1', 'lorena-2', 'abe-75', 'abe-150', 'sa
 /** normalised map units (~1.5 km): counts as "on the way" */
 const NEARBY_DISTANCE = 0.035;
 const NIGHT_ONLY_WINDOWS: Record<string, string> = {
-  ufo: 'after 2 AM',
+  ufo: 'after 10 PM',
   'no-paws': '9 PM–4 AM',
   'circles-hell': 'midnight–4 AM',
   'ghost-ship': 'after 10 PM',

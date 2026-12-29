@@ -5,6 +5,7 @@
       label: 'Missions and side quests',
       note: 'Facts checked against these guides, written in our own words.',
       links: [
+        ['IGN', 'https://www.ign.com/wikis/gta-6'],
         ['PowerPyx', 'https://www.powerpyx.com'],
         ['Video Games Chronicle', 'https://www.videogameschronicle.com'],
         ['KeenGamer', 'https://www.keengamer.com'],
