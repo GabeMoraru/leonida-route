@@ -12,7 +12,7 @@ import {planSession} from '../src/model/planner.ts';
 import {normalizePreferences, normalizeProgress, readBackup} from '../src/model/progress.ts';
 import {isScratched, lineSpoilerKey, scratchedKeysOf} from '../src/model/spoilers.ts';
 import {STREET_VIEWS} from '../src/model/streetviews.ts';
-import {mapStopsOf, markNumberOf, spreadMarks} from '../src/model/stepMap.ts';
+import {mapStopsOf, markNumberOf, placeLabelFits, spreadMarks} from '../src/model/stepMap.ts';
 import {
   FIRST_STORY_STEP,
   deadlineIsClose,
@@ -324,6 +324,15 @@ for (const [id, videos] of Object.entries(videosData.videos)) {
 for (const setId of collectibleSetIds) assert.ok(videosFor(setId).length, `${setId} has a video`);
 assert.equal(secondsAtStill(videosFor('wtvc')[0], 2), 230);
 assert.deepEqual([461, 12657].map(clockTime), ['7:41', '3:30:57']);
+
+// a street map's place label prints only when it fits whole, clear of the scale bar in the bottom left corner
+const boxTallCrop = {zoom: 1.2, left: 0, top: 0};
+const labelFits = (place, em = 0.035) => placeLabelFits(boxTallCrop, em, 0.2, place);
+assert.ok(labelFits([0.5, 0.5, 'Boatyard']));
+assert.ok(!labelFits([0.5, 0.5, 'Boatyard'], 0.12), 'cut in large text');
+assert.ok(!labelFits([0.75, 0.5, 'Boatyard']), 'cut on the right');
+assert.ok(labelFits([0.75, 0.5, 'Boatyard', 'r']), 'its other side has room');
+assert.ok(!labelFits([0.1, 0.92, 'Boatyard']), 'on the scale bar');
 
 console.log(
   `Passed model: ${modelFiles.length} files import in Node; route, story, text, money, planner and way-ahead rules`,

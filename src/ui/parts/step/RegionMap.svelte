@@ -110,13 +110,13 @@
     box-shadow: 0 0 0 2px var(--color-text);
   }
   .spot:not(:empty) {
-    min-width: 20px;
-    height: 20px;
+    min-width: 1.25rem;
+    height: 1.25rem;
   }
   .pin {
     position: absolute;
-    width: 28px;
-    height: 28px;
+    width: 1.75rem;
+    height: 1.75rem;
     transform: translate(-50%, -100%);
     filter: drop-shadow(0 3px 4px color-mix(in srgb, var(--color-background) 75%, transparent));
   }
@@ -131,7 +131,7 @@
   }
   .pin b {
     position: absolute;
-    inset: 0 0 4px;
+    inset: 0 0 0.25rem;
     display: grid;
     place-items: center;
     font: 800 var(--font-size-display-xs) / 1 var(--font-family-display);

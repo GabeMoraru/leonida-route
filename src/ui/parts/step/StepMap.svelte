@@ -39,12 +39,12 @@
   const shownSpot = $derived(level === 'street' && view && view !== views[0] && view.focus !== 'pin' ? view.focus : 0);
   const exactLink = $derived(
     position?.link && (position.linkAll || !shownSpot)
-      ? {url: position.link, label: position.linkAll ? 'All spots on GTA Boss' : 'Open exact spot'}
+      ? {url: position.link, label: position.linkAll ? 'All spots' : 'Exact spot'}
       : {
           url:
             'https://www.google.com/search?q=' +
             encodeURIComponent(`GTA 6 ${shownSpot ? spotLabel(shownSpot) : cleanTitle} location map`),
-          label: position?.pos ? 'Search guides' : 'Find exact spot',
+          label: position?.pos ? 'Search guides' : 'Find the spot',
         },
   );
   const stops = $derived(mapStopsOf(step));
@@ -57,6 +57,14 @@
         : null;
   // the location line says what the map shows: it changes with the level and the street view
   const locationKey = $derived(level === 'street' && view ? view.img : 'region');
+
+  // a chip or the picker already names the place on show; numbered chips that share one name don't
+  const namedAbove = $derived(
+    stops.length > 1 && views.length > 1 && new Set(spots.map((spot) => spot[2])).size === spots.length,
+  );
+
+  // named above, with no street nearby and no word on its precision: nothing left to say
+  const locationSaid = $derived(level !== 'street' || !view || !namedAbove || !!view.road || !!precisionOf(view.focus));
 
   function showView(index: number) {
     viewIndex = index;
@@ -99,21 +107,25 @@
       {/if}
     </div>
 
-    {#key locationKey}
-      <p class="location" in:rise={{y: 4}}>
-        {#if level === 'street' && view}
-          <span class="label"><Icon name="pin" />{view.focus === 'pin' ? pinLabel : spotLabel(view.focus)}</span>
-          {#if view.road}<span>near {view.road}</span>{/if}
-          {#if precisionOf(view.focus)}<span>{precisionOf(view.focus)}</span>{/if}
-        {:else if position?.pos}
-          <span class="label"><Icon name="pin" />{pinLabel}</span><span>{precisionOf('pin')}</span>
-        {:else if spots.length}
-          <span class="label">{spots.length} spot{spots.length > 1 ? 's' : ''}</span>
-        {:else}
-          <span class="label approximate">Approx. area: {districtNameOf(step)}</span><span>exact spot unknown</span>
-        {/if}
-      </p>
-    {/key}
+    {#if locationSaid}
+      {#key locationKey}
+        <p class="location" in:rise={{y: 4}}>
+          {#if level === 'street' && view}
+            {#if !namedAbove}
+              <span class="label"><Icon name="pin" />{view.focus === 'pin' ? pinLabel : spotLabel(view.focus)}</span>
+            {/if}
+            {#if view.road}<span>near {view.road}</span>{/if}
+            {#if precisionOf(view.focus)}<span>{precisionOf(view.focus)}</span>{/if}
+          {:else if position?.pos}
+            <span class="label"><Icon name="pin" />{pinLabel}</span><span>{precisionOf('pin')}</span>
+          {:else if spots.length}
+            <span class="label">{spots.length} spot{spots.length > 1 ? 's' : ''}</span>
+          {:else}
+            <span class="label approximate">Approx. area: {districtNameOf(step)}</span><span>exact spot unknown</span>
+          {/if}
+        </p>
+      {/key}
+    {/if}
 
     <div class="mapActions">
       {#if pointOf(step)}
@@ -131,11 +143,13 @@
 <style>
   .stepMap {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     margin-top: var(--space-3);
   }
   .head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
@@ -145,7 +159,7 @@
     margin: 0;
   }
   .levels {
-    width: 180px;
+    min-width: 180px;
   }
   .levels button {
     min-height: 44px;
@@ -235,8 +249,8 @@
   }
   .mapActions {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    /* side by side; one above the other in large text */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
     gap: var(--space-2);
   }
   .mapActions .button {
