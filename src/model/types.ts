@@ -56,6 +56,11 @@ export interface ExactPosition {
   link?: string;
   /** the link shows every spot of this kind */
   linkAll?: boolean;
+  /** the places each Where line sends you to, line by line: 0 = pos, n = the nth spot, text = a place whose exact spot
+      nobody knows yet, [] = not a place. Left out when the lines and the places match one to one */
+  stops?: (number | string)[][];
+  /** places (numbered as in stops) read off a zoomed-out map: right area, rough spot */
+  approx?: number[];
 }
 
 /** a street-level crop of the game's map with overlays, all in fractions of the image */
