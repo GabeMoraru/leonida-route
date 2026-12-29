@@ -1,5 +1,5 @@
 // Run in Node. The docs agents read name only things that exist, so a rename that leaves a doc behind fails here.
-// In every root *.md (CLAUDE.md, CLAUDE-KIT.md, README.md, PRODUCT.md, DESIGN.md, BACKEND.md, …), a backticked
+// In every root *.md and .claude/rules/*.md (CLAUDE.md, CLAUDE-KIT.md, README.md, PRODUCT.md, DESIGN.md, BACKEND.md, …), a backticked
 // - `name.ext` must match a tracked file (a path suffix, so `kit/motion.ts` and `motion.ts` both pass),
 // - `dir/` must be a tracked folder,
 // - identifier (`openSheet`, `pace.scale`, `persisted()`) must appear as a word in the code.
@@ -10,7 +10,7 @@ import {readFileSync} from 'node:fs';
 const tracked = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], {encoding: 'utf8'})
   .split('\n')
   .filter(Boolean);
-const docs = tracked.filter((path) => /^[^/]+\.md$/.test(path));
+const docs = tracked.filter((path) => /^([^/]+|\.claude\/rules\/[^/]+)\.md$/.test(path));
 assert.ok(docs.includes('CLAUDE.md') && docs.includes('CLAUDE-KIT.md'), `expected the agent docs, found ${docs}`);
 const code = tracked.filter((path) =>
   /^(src|test|public|scripts|brand|\.github|\.claude)\/.*\.(ts|js|mjs|svelte|css|json|yml|html|svg)$|^[^/]+\.(js|ts|json|html|rules)$/.test(
