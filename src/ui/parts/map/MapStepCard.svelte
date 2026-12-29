@@ -1,5 +1,5 @@
 <!-- A step's ticket on the map: its chapter band and number, the title, who plays it, where it starts and its state;
-     Mark done (in full ink only for the current mission) and Open. -->
+     Mark done (in full ink only for the current mission) and Open; then the way to the pins it covers on the map. -->
 <script lang="ts">
   import {openStep} from '../../../app/navigation.svelte.ts';
   import {currentStoryStep, isStepDone, progressDocument, toggleStepDone} from '../../../app/progress.svelte.ts';
@@ -11,7 +11,13 @@
   import Rich from '../Rich.svelte';
   import MapDrawer from './MapDrawer.svelte';
 
-  let {step, ink, onclose}: {step: Step; ink: string; onclose: () => void} = $props();
+  let {
+    step,
+    ink,
+    coveredCount,
+    onshowcovered,
+    onclose,
+  }: {step: Step; ink: string; coveredCount: number; onshowcovered: () => void; onclose: () => void} = $props();
   const chapter = $derived(chapterOfGroup(step.g));
   const done = $derived(isStepDone(step.id));
   const here = $derived(currentStoryStep().id === step.id);
@@ -55,6 +61,11 @@
     </button>
     <button class="button" id="mapOpenStep" onclick={() => openStep(step.id)}>Open<Icon name="chevron" /></button>
   </div>
+  {#if coveredCount}
+    <button class="linkButton covered" id="mapShowCovered" onclick={onshowcovered}>
+      {coveredCount} more {coveredCount === 1 ? 'pin' : 'pins'} here
+    </button>
+  {/if}
 </MapDrawer>
 
 <style>
@@ -106,6 +117,13 @@
     display: grid;
     grid-template-columns: 1fr auto;
     gap: var(--space-2);
+  }
+  .covered {
+    min-height: var(--tap-min);
+    color: var(--color-text);
+    display: block;
+    margin-bottom: calc(-1 * var(--space-2));
+    font: var(--font-callout);
   }
   .isDone {
     color: var(--color-success);

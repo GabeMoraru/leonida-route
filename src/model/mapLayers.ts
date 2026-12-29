@@ -10,6 +10,7 @@ import {
   cameraFor,
   clampCamera,
   clusterOnScreen,
+  distance,
   toPosterPixels,
   type Camera,
 } from './map.ts';
@@ -125,9 +126,11 @@ export interface MapCluster {
   /** poster pixels: the centroid */
   at: Point;
 }
+/** how far apart pins stay on screen: a finger's half width, or a whole count's width when many layers are on */
+export const clusterRadiusFor = (markCount: number) => (markCount > 400 ? 44 : 22);
 /** pins within `radiusPx` on screen (at `scale`) gather into clusters; solo pins stay alone. Translation does not
     change on-screen distances, so the result depends on the scale only. */
-export function clusterMarks(marks: MapMark[], scale: number, radiusPx = 18): MapCluster[] {
+export function clusterMarks(marks: MapMark[], scale: number, radiusPx = clusterRadiusFor(marks.length)): MapCluster[] {
   const gathered = clusterOnScreen(
     marks.filter((mark) => !mark.solo).map((mark) => ({item: mark, at: [mark.at[0] * scale, mark.at[1] * scale]})),
     radiusPx,
@@ -144,6 +147,31 @@ export function clusterMarks(marks: MapMark[], scale: number, radiusPx = 18): Ma
   const order = new Map(marks.map((mark, index) => [mark.key, index]));
   return clusters.sort((a, b) => order.get(a.marks[0].key)! - order.get(b.marks[0].key)!);
 }
+
+/** how far (screen px) each of the way's numbered stops prints from its spot, so that stops sharing one read side by
+    side: a stop closer than `gapPx` to an earlier one steps away from it */
+export function stopOffsets(stops: Point[], scale: number, gapPx = 26): Point[] {
+  const printed: Point[] = [];
+  return stops.map((stop) => {
+    const spot: Point = [stop[0] * scale, stop[1] * scale];
+    let at = spot;
+    // each step may land on another earlier stop: one step per earlier stop is enough to clear them all in a row
+    for (let step = 0; step < printed.length; step++) {
+      const near = printed.find((earlier) => distance(earlier, at) < gapPx - 0.01);
+      if (near) at = [Math.max(near[0], ...printed.map((earlier) => earlier[0])) + gapPx, near[1]];
+    }
+    printed.push(at);
+    return [at[0] - spot[0], at[1] - spot[1]];
+  });
+}
+
+/** every pin a tap on `tapped` may have meant: its own first, then those of the clusters printed within `radiusPx` of it */
+export const marksUnderTap = (tapped: MapCluster, clusters: MapCluster[], scale: number, radiusPx = 22): MapMark[] => [
+  ...tapped.marks,
+  ...clusters
+    .filter((cluster) => cluster.key !== tapped.key && distance(cluster.at, tapped.at) * scale <= radiusPx)
+    .flatMap((cluster) => cluster.marks),
+];
 
 /** a cluster spread over the poster opens by zooming in; one stacked on a single spot (or at full zoom) lists its pins */
 export function clusterOpensByZooming(cluster: MapCluster, scale: number) {

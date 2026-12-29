@@ -1,5 +1,5 @@
-<!-- The way ahead, inked on the poster under the pins: a line in Up next's chapter ink through the route's next few
-     pins in play order, cased in stock so it reads over the printed map; a coral perforated ring on the point of no
+<!-- The way ahead, inked on the poster under the pins: a line in Up next's chapter ink through the next three
+     stops in play order, cased in stock so it reads over the printed map; a coral perforated ring on the point of no
      return where the chapter's missables close. `drawn` lays the ink down from Up next outwards (once, when the map
      flies there); otherwise it is simply there. -->
 <script lang="ts">

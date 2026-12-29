@@ -1,14 +1,14 @@
 <!-- What the map prints: the route's pins (the list's filters, shared; whether pins off the way ahead print faint),
-     the collectible sets and place layers drawn as silver diamonds (unfound only), and a two-line key to the inks. -->
+     the collectible sets and place layers drawn as silver diamonds (unfound only), under the key to the pins. -->
 <script lang="ts">
   import {lazyData, loadCollectibles, loadPlaces} from '../../../app/lazyData.svelte.ts';
   import {preferencesDocument, progressDocument} from '../../../app/progress.svelte.ts';
   import {haptic} from '../../../kit/haptics.ts';
   import {pulse} from '../../../kit/transitions.ts';
-  import {CHAPTERS, STEP_TYPES, WHO_LABEL} from '../../../model/guide.ts';
-  import {chapterInk} from '../chapterInk.ts';
+  import {STEP_TYPES, WHO_LABEL} from '../../../model/guide.ts';
   import {filtersActive} from '../../../model/mapLayers.ts';
   import MapDrawer from './MapDrawer.svelte';
+  import MapKey from './MapKey.svelte';
   import {radioGroupKeys} from '../radioGroupKeys.ts';
 
   let {
@@ -20,15 +20,6 @@
     stepsTotal: number;
     onclose: () => void;
   } = $props();
-  // one swatch per ink: the Prologue shares Chapter 1's, post-game and any-time steps share the gold
-  const INK_SWATCHES = [
-    {label: '1', chapter: 1},
-    {label: '2', chapter: 2},
-    {label: '3', chapter: 3},
-    {label: '4', chapter: 4},
-    {label: '5', chapter: 5},
-    {label: 'Any time', chapter: null},
-  ].filter(({chapter}) => CHAPTERS.some((each) => each.number === chapter));
   void loadCollectibles();
   void loadPlaces();
 
@@ -89,7 +80,8 @@
 {/snippet}
 
 <MapDrawer id="mapLayers" heading="Layers" {onclose}>
-  <h2 class="sectionLabel first">
+  <MapKey />
+  <h2 class="sectionLabel">
     Route pins <span class="count" {@attach pulse(stepsShown)}>{stepsShown} of {stepsTotal}</span>
   </h2>
   {#if preferences.types.length}
@@ -140,27 +132,9 @@
       {@render toggleRow('mapSet-' + layer.id, layer.label, layer.on, () => toggleSet(layer.id), layer.detail)}
     {/each}
   {/each}
-
-  <h2 class="sectionLabel">Key</h2>
-  <ul class="key">
-    <li class="inks">
-      Chapter ink
-      {#each INK_SWATCHES as swatch (swatch.label)}
-        <span class="keyItem"><span class="sample" style:--ink={chapterInk(swatch.chapter)}></span>{swatch.label}</span>
-      {/each}
-    </li>
-    <li>
-      <span class="keyItem"><span class="sample current"></span>Up next</span>
-      <span class="keyItem"><span class="sample missable"></span>Missable</span>
-      <span class="keyItem"><span class="sample way"></span><span class="sample tear"></span>Way to no return</span>
-    </li>
-  </ul>
 </MapDrawer>
 
 <style>
-  .sectionLabel.first {
-    margin-top: 0;
-  }
   .note {
     margin: 0 0 var(--space-2);
     font: var(--font-footnote);
@@ -182,6 +156,12 @@
     height: 22px;
     border-radius: var(--radius-small);
   }
+  /* on, not done: pale print, the lime check means found or finished */
+  .toggleRow[aria-checked='true'] .box {
+    color: var(--color-background);
+    border-color: var(--color-text);
+    background: var(--color-text);
+  }
   .label {
     flex: 1;
     min-width: 0;
@@ -198,63 +178,5 @@
   .reset {
     display: block;
     font: var(--font-callout);
-  }
-  .key {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font: var(--font-footnote);
-    color: var(--color-text-muted);
-  }
-  .key li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-3);
-  }
-  .inks {
-    color: var(--color-text);
-  }
-  .keyItem {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: var(--color-text-muted);
-  }
-  .sample {
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--ink, var(--color-text-muted));
-  }
-  .sample.current {
-    width: 12px;
-    height: 12px;
-    background: radial-gradient(circle, var(--color-on-accent) 0 1.5px, var(--color-accent) 2px);
-  }
-  .sample.missable {
-    width: 7px;
-    height: 7px;
-    margin: 0 2px;
-    box-shadow:
-      0 0 0 1.5px var(--color-surface),
-      0 0 0 3px var(--color-missable);
-  }
-  /* the line and the coral perforated ring it stops at, as on the map */
-  .sample.way {
-    width: 14px;
-    height: 3px;
-    border-radius: var(--radius-2xs);
-    background: var(--ink-chapter-3);
-  }
-  .sample.tear {
-    width: 11px;
-    height: 11px;
-    margin-left: -6px;
-    background: none;
-    border: 2px dotted var(--color-missable);
   }
 </style>
