@@ -1,4 +1,4 @@
-/* Collectible sets and their 1,215 items (a lazy chunk: src/app/lazyData.svelte.ts loads it on first use). */
+/* Collectible sets and their 1,236 items (a lazy chunk: src/app/lazyData.svelte.ts loads it on first use). */
 import collectiblesData from './data/collectibles.json' with {type: 'json'};
 import type {Collectible, CollectibleSet} from './types.ts';
 
