@@ -12,7 +12,7 @@
 </script>
 
 {#if step.bring.length}
-  <section>
+  <section class={{nothingToBring: nothing}}>
     <h2 class="sectionLabel">
       Bring{#if !nothing}<span class="count" {@attach pulse(packedCount)}>{packedCount}/{step.bring.length}</span>{/if}
     </h2>
@@ -40,6 +40,16 @@
 {/if}
 
 <style>
+  /* one line says it: no heading over a single quiet word */
+  .nothingToBring {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+  .nothingToBring .sectionLabel {
+    margin: 0;
+  }
   .nothing {
     margin: 0;
     font: var(--font-callout);
