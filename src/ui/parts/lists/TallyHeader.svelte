@@ -1,14 +1,23 @@
 <!-- The head of a checklist screen: a guilloche ticket in lime with the tally in big serial numerals ("37 /100
-     found"), a meter, and quiet facts beneath (what 100% needs, how many in game). Complete: the tally stamps lime. -->
+     found"), the checklist's own symbol, a meter, and quiet facts beneath (what 100% needs, how many in game). Complete: the tally stamps lime. -->
 <script lang="ts">
   import {popIn, popOut, pulse} from '../../../kit/transitions.ts';
+  import SetSymbol from './SetSymbol.svelte';
 
   let {
     value,
     target,
     verb,
     facts,
-  }: {value: number; target: number; verb: string; facts: {text: string; warn?: boolean}[]} = $props();
+    symbol,
+  }: {
+    value: number;
+    target: number;
+    verb: string;
+    facts: {text: string; warn?: boolean}[];
+    /** whose mark to print (setSymbols.ts): a set's id, or "trophies" */
+    symbol: string;
+  } = $props();
   const complete = $derived(target > 0 && value >= target);
 </script>
 
@@ -19,7 +28,11 @@
   <p class="numerals">
     <span class="serial value" {@attach pulse(value)}>{value}</span><span class="serial target">/{target}</span>
     <span class="verb">{verb}</span>
-    {#if complete}<span class="stamp" in:popIn out:popOut>Complete</span>{/if}
+    {#if complete}
+      <span class="stamp" in:popIn out:popOut>Complete</span>
+    {:else}
+      <span class="symbol" in:popIn out:popOut><SetSymbol setId={symbol} /></span>
+    {/if}
   </p>
   <span class="meter" style:--fraction={target ? Math.min(1, value / target) : 0}><span></span></span>
   {#if facts.length}
@@ -57,6 +70,12 @@
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     color: var(--color-text-muted);
+  }
+  .symbol {
+    --symbol-size: 56px;
+    align-self: center;
+    margin-left: auto;
+    color: color-mix(in srgb, var(--color-text) 72%, var(--ink));
   }
   .stamp {
     align-self: center;

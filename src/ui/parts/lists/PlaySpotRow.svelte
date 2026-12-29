@@ -1,24 +1,26 @@
-<!-- One play spot of the checklist ticket: a set (or the trophy list) with the found count big in its stub, "of target"
-     and a lime meter. A complete spot is stamped: its numeral field turns lime with a check. Fixed furniture: same
+<!-- One play spot of the checklist ticket: a collectible set. Its stub prints the set's own symbol until the first
+     find, then the found count big in lime over "of target" and a meter. A complete spot is stamped: its numeral field turns lime with a check. Fixed furniture: same
      columns always. With `expanded` it is a disclosure (the card sets) and its chevron turns down when open. -->
 <script lang="ts">
   import {popIn, popOut, pulse} from '../../../kit/transitions.ts';
   import Icon from '../Icon.svelte';
+  import SetSymbol from './SetSymbol.svelte';
 
   let {
     name,
     found,
     target,
-    detail,
     rowId,
+    symbol,
     expanded,
     onopen,
   }: {
     name: string;
     found: number;
     target: number;
-    detail?: string;
     rowId: string;
+    /** whose mark to print (setSymbols.ts): a set's id, or "cards" */
+    symbol: string;
     expanded?: boolean;
     onopen: () => void;
   } = $props();
@@ -34,17 +36,16 @@
   <span class="numeralField" aria-hidden="true">
     {#if complete}
       <svg class="stamp" viewBox="0 0 24 24" in:popIn out:popOut><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+    {:else if found === 0}
+      <span class="symbol" in:popIn out:popOut><SetSymbol setId={symbol} /></span>
     {:else}
       <span class="serial found" {@attach pulse(found)} in:popIn out:popOut>{found}</span>
     {/if}
   </span>
   <span class="text">
     <span class="name">{name}</span>
-    <span class="sub">
-      <span class="serial">of {target}</span>
-      {#if detail}<span>{detail}</span>{/if}
-    </span>
-    <span class="meter" style:--fraction={target ? Math.min(1, found / target) : 0}><span></span></span>
+    <span class="sub serial">{found ? `of ${target}` : `${target} to find`}</span>
+    {#if found}<span class="meter" style:--fraction={Math.min(1, found / target)}><span></span></span>{/if}
   </span>
   <span class={['go', expanded && 'turned']} aria-hidden="true"><Icon name="chevron" /></span>
 </button>
@@ -69,7 +70,8 @@
     display: grid;
     place-items: center;
     align-self: stretch;
-    width: 58px;
+    /* grows with the text size, but leaves the name its room */
+    width: clamp(58px, 3.625rem, 88px);
     margin: calc(var(--space-3) * -1) 0;
     color: var(--color-success);
     background: color-mix(in srgb, var(--color-success) 9%, var(--color-surface));
@@ -80,9 +82,9 @@
   .found {
     font: 900 var(--font-size-display-xl) / 1 var(--font-family-display);
   }
-  /* lime means found: a set with nothing found yet prints in plain stock */
+  /* lime means found: until the first find the symbol prints in pale ink on plain stock */
   .untouched .numeralField {
-    color: var(--color-text-faint);
+    color: var(--color-text);
     background: var(--color-surface-raised);
   }
   .complete .numeralField {
@@ -120,13 +122,9 @@
     overflow: hidden;
   }
   .sub {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font: var(--font-footnote);
     color: var(--color-text-muted);
   }
-  .complete .sub .serial {
+  .complete .sub {
     color: var(--color-success);
   }
   .go {

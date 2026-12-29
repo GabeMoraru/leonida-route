@@ -4,29 +4,29 @@
   import {preferencesDocument} from '../../../app/progress.svelte.ts';
   import {haptic} from '../../../kit/haptics.ts';
   import Icon from '../Icon.svelte';
+  import Switch from '../sheets/Switch.svelte';
 
   let {setId}: {setId: string} = $props();
 
-  const shownOnMap = $derived(preferencesDocument.value.mapCollectibleSets.includes(setId));
-  function toggleMapLayer() {
-    const layers = preferencesDocument.value.mapCollectibleSets;
-    preferencesDocument.value.mapCollectibleSets = shownOnMap
-      ? layers.filter((id) => id !== setId)
-      : [...layers, setId];
+  function setMapLayer(shown: boolean) {
+    const others = preferencesDocument.value.mapCollectibleSets.filter((id) => id !== setId);
+    preferencesDocument.value.mapCollectibleSets = shown ? [...others, setId] : others;
     haptic();
   }
 </script>
 
 <ul class="group mapCard">
   <li>
-    <button class="groupRow" id="toggleMapLayer" role="switch" aria-checked={shownOnMap} onclick={toggleMapLayer}>
-      <Icon name="layers" />Show unfound on the map
-      <span class={['switch', shownOnMap && 'on']} aria-hidden="true"><span class="knob"></span></span>
-    </button>
+    <Switch
+      id="toggleMapLayer"
+      label="Show unfound on the map"
+      checked={preferencesDocument.value.mapCollectibleSets.includes(setId)}
+      onchange={setMapLayer}
+    />
   </li>
   <li>
     <button class="groupRow" id="openMap" onclick={() => showTab('map')}>
-      <Icon name="map" />Open map<span class="detail"><Icon name="chevron" /></span>
+      Open map<span class="detail"><Icon name="chevron" /></span>
     </button>
   </li>
 </ul>
@@ -35,34 +35,9 @@
   .mapCard {
     margin: var(--space-6) 0 0;
   }
-  .mapCard :global(svg) {
-    color: var(--color-text-muted);
-  }
-  .switch {
-    position: relative;
-    flex: none;
-    width: 51px;
-    height: 31px;
-    margin-left: auto;
-    border-radius: var(--radius-pill);
-    background: var(--color-surface-pressed);
-    transition: background-color var(--duration-base) var(--ease-out);
-  }
-  .switch.on {
-    background: var(--color-success);
-  }
-  .knob {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 27px;
-    height: 27px;
-    border-radius: 50%;
-    background: var(--color-text);
-    box-shadow: var(--shadow-raised);
-    transition: translate var(--duration-base) var(--ease-spring);
-  }
-  .on .knob {
-    translate: 20px 0;
+  .detail :global(svg) {
+    display: block;
+    width: 16px;
+    height: 16px;
   }
 </style>

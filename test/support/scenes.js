@@ -135,6 +135,28 @@ export function showScene(name) {
       navigator.resetTo(tab('route'));
       void T.openMissables();
       break;
+    case 'listsStarted':
+      // a set finished, one under way, the rest untouched
+      navigator.resetTo(tab('lists'));
+      return T.loadCollectibles().then(({COLLECTIBLES}) => {
+        const found = COLLECTIBLES.filter((item) => item.set === 'underwater' || item.id === 'flamingo-001');
+        progressDocument.value.found = Object.fromEntries(found.map((item) => [item.id, true]));
+        return name;
+      });
+    case 'trophyOpen': {
+      // the trophy with the most steps unfolded: its tip, the first steps, and how many more
+      navigator.resetTo(tab('lists'), {screen: 'trophies'});
+      const longest = T.TROPHIES.toSorted((a, b) => b.steps.length - a.steps.length)[0];
+      return new Promise((resolve) => {
+        const whenShown = () => {
+          const opener = document.querySelector(`[data-trophy="${longest.id}"] [aria-expanded=false]`);
+          if (!opener) return requestAnimationFrame(whenShown);
+          opener.click();
+          resolve(name);
+        };
+        whenShown();
+      });
+    }
     default:
       throw new Error('unknown scene ' + name);
   }
@@ -173,4 +195,6 @@ export const SCENES = [
   'search',
   'planner',
   'missables',
+  'listsStarted',
+  'trophyOpen',
 ];
