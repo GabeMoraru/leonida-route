@@ -2,7 +2,7 @@
 // Every src/model/ file imports here as plain Node (no DOM, no runes). Add a case per rule as the model grows.
 import assert from 'node:assert/strict';
 import {readdirSync} from 'node:fs';
-import {STEPS, STEP_BY_ID, STORY_STEPS, CHAPTERS, TROPHIES, stepsOfChapter} from '../src/model/guide.ts';
+import {STEPS, STEP_BY_ID, STORY_STEPS, CHAPTERS, TROPHIES, stepById, stepsOfChapter} from '../src/model/guide.ts';
 import {earnedLast} from '../src/model/checklists.ts';
 import {COLLECTIBLES, COLLECTIBLE_SETS, serialOf} from '../src/model/collectibles.ts';
 import {isPlaceLayerId} from '../src/model/mapLayers.ts';
@@ -12,7 +12,7 @@ import {planSession} from '../src/model/planner.ts';
 import {normalizePreferences, normalizeProgress, readBackup} from '../src/model/progress.ts';
 import {isScratched, lineSpoilerKey, scratchedKeysOf} from '../src/model/spoilers.ts';
 import {STREET_VIEWS} from '../src/model/streetviews.ts';
-import {mapStopsOf, markNumberOf, placeLabelFits, spreadMarks} from '../src/model/stepMap.ts';
+import {directionStopsOf, mapStopsOf, markNumberOf, placeLabelFits, spreadMarks} from '../src/model/stepMap.ts';
 import {
   FIRST_STORY_STEP,
   deadlineIsClose,
@@ -34,6 +34,7 @@ import {maskSpoilers, textRuns, toBullets} from '../src/model/text.ts';
 import {clockTime, secondsAtStill, videosFor} from '../src/model/videos.ts';
 import {wayAheadOf} from '../src/model/wayAhead.ts';
 import {CARD_SET_LETTERS, SET_SYMBOL_PATHS} from '../src/ui/parts/lists/setSymbols.ts';
+import directionsData from '../src/model/data/directions.json' with {type: 'json'};
 import videosData from '../src/model/data/videos.json' with {type: 'json'};
 
 const modelFiles = readdirSync(new URL('../src/model/', import.meta.url)).filter((name) => name.endsWith('.ts'));
@@ -310,6 +311,22 @@ assert.deepEqual(
   [1, 2, 0].map((index) => TROPHIES[index].id),
 );
 for (const {id} of COLLECTIBLE_SETS) assert.ok(SET_SYMBOL_PATHS[id] || CARD_SET_LETTERS[id], `${id} has a symbol`);
+
+// ---- directions: every stop is on the step's map, and a step opens only after steps that come before it
+for (const id of Object.keys(directionsData.directions))
+  assert.ok(STEP_BY_ID.has(id), `directions.json: ${id} is a step`);
+for (const step of STEPS) {
+  if (step.g.startsWith('c3')) assert.ok(step.directions, `${step.id} has directions`);
+  if (!step.directions) continue;
+  for (const id of step.directions.after ?? [])
+    assert.ok(stepById(id).index < step.index, `${step.id} opens after ${id}, which comes later in the route`);
+  for (const stop of directionStopsOf(step))
+    assert.ok(stop.name && stop.lines.length, `${step.id}: its stop has a name and something to do`);
+}
+assert.deepEqual(
+  directionStopsOf(stepById('wtvc')).map((stop) => stop.place),
+  [0, 1],
+);
 
 // ---- walkthrough videos
 const collectibleSetIds = new Set(COLLECTIBLES.map((item) => item.set));

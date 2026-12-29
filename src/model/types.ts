@@ -40,6 +40,16 @@ export interface RouteStep {
   unv?: boolean;
 }
 
+/** how a step is played, told place by place so nothing else has to be opened: directions.json, in our own words */
+export interface Directions {
+  /** the steps that open this one */
+  after?: string[];
+  /** what else it waits for, and how it starts: a call, a day passing */
+  wait?: string;
+  /** in order. `at`: a place numbered as in ExactPosition.stops, or a heading of its own where no map place fits */
+  stops: {at: number | string; do: string[]}[];
+}
+
 export interface Group {
   id: string;
   /** story chapter; 99 = post-game; null = any time */

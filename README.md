@@ -11,14 +11,15 @@ Coming from the Mac guide? Settings › Backup › Import its progress.json.
 
 - **Route**: the next mission as a ticket (Mark done stamps it and the next one rises), missables before the next point
   of no return, chapters with every step in play order.
-- **Step**: where to go (street-level map crop and the region), what to bring, the approach, tips, a video walkthrough
-  with in-game stills (needs a connection), reward, trophies, sources. Story outcomes sit under scratch-off foil: rub it with a thumb to see.
+- **Step**: where to go (street-level map crop and the region), what to bring, directions
+  place by place with a map for each, the approach, tips, reward, trophies. Stuck? A folded row plays a video walkthrough
+  (needs a connection). Story outcomes sit under scratch-off foil: rub it with a thumb to see.
 - **Map**: the Leonida poster with every step's pin and layers of collectibles, shops, loot and secrets; it flies to whatever you ask it to show.
 - **Checklists**: collectible sets, trophies, gang operations. **Story**: spoiler-safe recaps, the best-ending
   tracker, money, a cheat sheet.
 
-Content is compiled from public guides (PowerPyx, VGC, KeenGamer, GTA Boss, vice-city.app, gta.wiki and others; each
-step links its sources). Map imagery © Rockstar Games. A fan project, not affiliated with Rockstar Games.
+Content is compiled from public guides (PowerPyx, VGC, KeenGamer, GTA Boss, vice-city.app, gta.wiki and others; listed
+under Settings › Credits). Map imagery © Rockstar Games. A fan project, not affiliated with Rockstar Games.
 
 Built on base-ios-web-app: Svelte 5, Vite and TypeScript, three.js for the one 3D moment, optional Firebase sync.
 

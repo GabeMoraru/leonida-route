@@ -118,6 +118,20 @@ export function mapStopsOf(step: Step): MapStop[] {
     ),
   );
 }
+/** the step's directions, each stop with its number and name on the map; a place visited twice takes its next number */
+export function directionStopsOf(step: Step) {
+  const mapStops = mapStopsOf(step);
+  const visits = new Map<number, number>();
+  return (step.directions?.stops ?? []).map(({at, do: lines}) => {
+    if (typeof at === 'string') return {number: '', name: at, place: null, lines};
+    const visit = visits.get(at) ?? 0;
+    visits.set(at, visit + 1);
+    const here = mapStops.filter((stop) => stop.place === at);
+    if (!here.length) throw new Error(`${step.id}: its directions go to place ${at}, which the map doesn't have`);
+    const {number, name} = here[Math.min(visit, here.length - 1)];
+    return {number, name, place: at, lines};
+  });
+}
 /** what a place's mark on the map says: its number, or both when two lines of Where happen there */
 export const markNumberOf = (stops: MapStop[], place: number) =>
   stops

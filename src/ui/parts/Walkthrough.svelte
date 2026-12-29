@@ -1,4 +1,5 @@
-<!-- In-game stills of a step or collectible set and the YouTube walkthrough they come from. The first still plays it
+<!-- For whoever is stuck: one quiet row that unfolds the YouTube walkthrough of a step or collectible set, or searches
+     YouTube when it has none (`searchFor`). Inside, in-game stills of the video. The first still plays it
      from the start; each later one from its own moment. A story mission's later stills wait under foil to rub off
      (`coverLaterStills`), remembered like any scratched foil. Stills and player need a connection: a still that can't
      load leaves a printed plate, which still plays. -->
@@ -11,8 +12,23 @@
   import {clockTime, secondsAtStill, stillUrl, videosFor, type WalkthroughVideo} from '../../model/videos.ts';
   import Icon from './Icon.svelte';
   import {createFoilScratch} from './foilScratch.ts';
+  import {glideOnReflow} from './glideOnReflow.ts';
+  import {unfold} from './unfold.ts';
 
-  let {id, coverLaterStills = false}: {id: string; coverLaterStills?: boolean} = $props();
+  let {
+    id,
+    coverLaterStills = false,
+    searchFor,
+  }: {
+    id: string;
+    coverLaterStills?: boolean;
+    /** the title to search for without a video */ searchFor?: string;
+  } = $props();
+  let open = $state(false);
+  const searchUrl = $derived(
+    'https://www.youtube.com/results?search_query=' +
+      encodeURIComponent('GTA 6 ' + searchFor?.replace(/[⏳:→·]/g, ' ').replace(/\s+/g, ' ')),
+  );
   const videos = $derived(videosFor(id));
   // each video under its own foil: a step of several missions never shows the next one's scenes (`id:stills` is an
   // older save's key for them all)
@@ -53,6 +69,11 @@
     laterStills.querySelector('button')?.focus({preventScroll: true});
   }
 
+  function toggle() {
+    open = !open;
+    playing = null;
+  }
+
   // taps inside the player never reach the app, which would take a watched video for an idle screen and reload
   $effect(() => {
     if (!playing) return;
@@ -83,59 +104,107 @@
 {/snippet}
 
 {#if videos.length}
+  <section class="walkthrough" {@attach glideOnReflow}>
+    <button class="stuck" aria-expanded={open} onclick={toggle}>
+      <Icon name="play" />Stuck? Watch it on video
+      <span class="turn"><Icon name="chevronDown" /></span>
+    </button>
+    {#if open}
+      <div class="videos" transition:unfold>
+        {#each videos as video (video.id)}
+          <figure>
+            <div class="screen">
+              {#if playing?.video === video}
+                {#key playing.from}
+                  <iframe
+                    in:rise|global={{y: 0}}
+                    src="https://www.youtube-nocookie.com/embed/{video.id}?autoplay=1&playsinline=1&rel=0&start={playing.from}"
+                    title="Walkthrough by {video.by}"
+                    allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                    allowfullscreen
+                  ></iframe>
+                {/key}
+              {:else}
+                <button
+                  class="still guilloche"
+                  aria-label="Play the walkthrough{video.label ? `: ${video.label}` : ''}"
+                  onclick={() => (playing = {video, from: 0})}
+                >
+                  {@render picture(video, 1)}
+                  <span class="play"><Icon name="play" filled /></span>
+                  <span class="time">{clockTime(video.seconds)}</span>
+                </button>
+              {/if}
+            </div>
+            {#if isCovered(video)}
+              <div
+                class="cover"
+                role="button"
+                tabindex="0"
+                aria-label="Later scenes, hidden: they show how the mission goes. Scratch or press to see them"
+                {@attach foilOver(video)}
+              >
+                <div class="later" inert>{@render laterStills(video)}</div>
+                <span class="coverLabel" aria-hidden="true">Rub to see later scenes</span>
+              </div>
+            {:else}
+              <div class="later" {@attach takeKeyboardFocus}>{@render laterStills(video)}</div>
+            {/if}
+            <figcaption>
+              {#if video.label}<strong>{video.label}</strong>{/if}
+              <a href="https://www.youtube.com/watch?v={video.id}" target="_blank" rel="noopener">
+                {video.by} on YouTube<Icon name="external" />
+              </a>
+            </figcaption>
+          </figure>
+        {/each}
+      </div>
+    {/if}
+  </section>
+{:else if searchFor}
   <section class="walkthrough">
-    <h2 class="sectionLabel">Watch</h2>
-    {#each videos as video (video.id)}
-      <figure>
-        <div class="screen">
-          {#if playing?.video === video}
-            {#key playing.from}
-              <iframe
-                in:rise|global={{y: 0}}
-                src="https://www.youtube-nocookie.com/embed/{video.id}?autoplay=1&playsinline=1&rel=0&start={playing.from}"
-                title="Walkthrough by {video.by}"
-                allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-                allowfullscreen
-              ></iframe>
-            {/key}
-          {:else}
-            <button
-              class="still guilloche"
-              aria-label="Play the walkthrough{video.label ? `: ${video.label}` : ''}"
-              onclick={() => (playing = {video, from: 0})}
-            >
-              {@render picture(video, 1)}
-              <span class="play"><Icon name="play" filled /></span>
-              <span class="time">{clockTime(video.seconds)}</span>
-            </button>
-          {/if}
-        </div>
-        {#if isCovered(video)}
-          <div
-            class="cover"
-            role="button"
-            tabindex="0"
-            aria-label="Later scenes, hidden: they show how the mission goes. Scratch or press to see them"
-            {@attach foilOver(video)}
-          >
-            <div class="later" inert>{@render laterStills(video)}</div>
-            <span class="coverLabel" aria-hidden="true">Rub to see later scenes</span>
-          </div>
-        {:else}
-          <div class="later" {@attach takeKeyboardFocus}>{@render laterStills(video)}</div>
-        {/if}
-        <figcaption>
-          {#if video.label}<strong>{video.label}</strong>{/if}
-          <a href="https://www.youtube.com/watch?v={video.id}" target="_blank" rel="noopener">
-            {video.by} on YouTube<Icon name="external" />
-          </a>
-        </figcaption>
-      </figure>
-    {/each}
+    <a class="stuck" href={searchUrl} target="_blank" rel="noopener">
+      <Icon name="play" />Stuck? Search YouTube
+      <span class="turn"><Icon name="external" /></span>
+    </a>
   </section>
 {/if}
 
 <style>
+  .walkthrough {
+    position: relative;
+    margin-top: var(--space-4);
+  }
+  /* quiet: the directions are the way to play it, this is the way out */
+  .stuck {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--tap-min);
+    padding: 0;
+    border: 0;
+    font: var(--font-footnote);
+    color: var(--color-text-muted);
+    text-align: left;
+    text-decoration: none;
+    background: none;
+  }
+  .stuck:active {
+    color: var(--color-text);
+  }
+  .stuck :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+  .turn {
+    display: inline-grid;
+    margin-left: auto;
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  [aria-expanded='true'] .turn {
+    transform: rotate(180deg);
+  }
   figure {
     display: grid;
     gap: var(--space-2);

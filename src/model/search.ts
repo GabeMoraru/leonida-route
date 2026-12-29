@@ -7,7 +7,7 @@ import type {Preferences} from './progress.ts';
 export type StepFilters = Pick<Preferences, 'types' | 'who' | 'hideDone' | 'onlyMissables'>;
 
 const haystackByStepId = new Map<string, string>();
-/** everything a player might type to find a step: title, where, reward, miss, place label, tips, bring, approach, spots */
+/** everything a player might type to find a step: title, where, reward, miss, place label, tips, directions, bring, approach, spots */
 export function searchHaystackOf(step: Step): string {
   let haystack = haystackByStepId.get(step.id);
   if (haystack === undefined) {
@@ -18,6 +18,7 @@ export function searchHaystackOf(step: Step): string {
       step.miss,
       step.position?.label,
       ...step.tips,
+      ...(step.directions?.stops ?? []).flatMap((stop) => stop.do),
       ...step.bring,
       ...Object.values(step.approach ?? {}),
       ...(step.position?.spots ?? []).map((spot) => spot[2]),

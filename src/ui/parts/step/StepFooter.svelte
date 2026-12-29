@@ -1,28 +1,13 @@
-<!-- The step's foot: where its facts come from (quiet links), a video search when the step has no
-     walkthrough of its own, and the steps before and after it in
-     play order. The tapped neighbour's title morphs into the next screen's title (named only on tap: at rest it would
-     pair with the previous screen's title on the way in and fly across the screen). -->
+<!-- The step's foot: the steps before and after it in play order. The tapped neighbour's title morphs into the next
+     screen's title (named only on tap: at rest it would pair with the previous screen's title on the way in and fly
+     across the screen). -->
 <script lang="ts">
   import {STEPS, type Step} from '../../../model/guide.ts';
   import {maskSpoilers} from '../../../model/text.ts';
-  import {videosFor} from '../../../model/videos.ts';
   import Icon from '../Icon.svelte';
   import {openStepFromTitle} from '../transitionNames.ts';
 
   let {step}: {step: Step} = $props();
-  const sources = $derived(
-    step.src.flatMap((url) => {
-      try {
-        return [{url, host: new URL(url).hostname.replace(/^www\./, '')}];
-      } catch {
-        return [];
-      }
-    }),
-  );
-  const videoUrl = $derived(
-    'https://www.youtube.com/results?search_query=' +
-      encodeURIComponent('GTA 6 ' + step.t.replace(/[⏳:→·]/g, ' ').replace(/\s+/g, ' ')),
-  );
   const neighbours = $derived(
     [
       {step: STEPS[step.index - 1], label: 'Previous', id: 'previousStep'},
@@ -32,18 +17,6 @@
 </script>
 
 <footer class="stepFooter">
-  <h2 class="sectionLabel">
-    Sources{#if step.unv}<span class="count">single source: verify in game</span>{/if}
-  </h2>
-  <div class="sources">
-    {#each sources as source (source.url)}
-      <a href={source.url} target="_blank" rel="noopener">{source.host}</a>
-    {/each}
-    {#if !videosFor(step.id).length}
-      <a class="video" href={videoUrl} target="_blank" rel="noopener"><Icon name="external" />Video search</a>
-    {/if}
-  </div>
-
   <nav class="pager" aria-label="Neighbouring steps">
     {#each neighbours as neighbour (neighbour.id)}
       <button
@@ -69,36 +42,10 @@
   .stepFooter {
     margin-top: var(--space-6);
   }
-  .sources {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-  .sources a {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-pill);
-    font: var(--font-footnote);
-    color: var(--color-text-muted);
-    text-decoration: none;
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
-    transition: background-color var(--duration-fast) var(--ease-out);
-  }
-  .sources a:active {
-    background: var(--color-surface-pressed);
-  }
-  .sources :global(svg) {
-    width: 15px;
-    height: 15px;
-  }
   .pager {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-2);
-    margin-top: var(--space-6);
   }
   .neighbour {
     display: grid;

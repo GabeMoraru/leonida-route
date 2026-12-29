@@ -26,7 +26,8 @@ finishes the story with nothing missed, gets the best ending, and never has a st
 ## Positioning
 
 Not a wiki and not a map dump: one ordered route with progress, missable warnings before each point of no return,
-and a spoiler shield that hides outcomes but never instructions. Every fact carries its sources.
+and a spoiler shield that hides outcomes but never instructions. The app stands on its own: directions and maps are in
+each step, sources in Settings › Credits, a video only for whoever is stuck.
 
 ## Capabilities and Constraints
 

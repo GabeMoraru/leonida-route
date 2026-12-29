@@ -1,5 +1,5 @@
 <!-- Where a step happens, two levels deep: the street-level crop (default, when the step has one) or the region on
-     the poster; the location in words, the exact-spot link, the big map. Above it, one chip per place the step sends
+     the poster; the location in words, the big map. Above it, one chip per place the step sends
      you to: each opens that place's own street view. -->
 <script lang="ts">
   import {loadStreetViews, lazyData} from '../../../app/lazyData.svelte.ts';
@@ -29,24 +29,6 @@
   const spotLabel = (spotNumber: number) => spots[spotNumber - 1]?.[2] ?? 'Spot ' + spotNumber;
   const shown = $derived(loading || views.length > 0 || hasRegionMap(step));
 
-  const cleanTitle = $derived(
-    step.t
-      .replace(/[⏳:→·]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim(),
-  );
-  // the step's link opens its first place (or all of them, linkAll): any other place is searched by its own name
-  const shownSpot = $derived(level === 'street' && view && view !== views[0] && view.focus !== 'pin' ? view.focus : 0);
-  const exactLink = $derived(
-    position?.link && (position.linkAll || !shownSpot)
-      ? {url: position.link, label: position.linkAll ? 'All spots' : 'Exact spot'}
-      : {
-          url:
-            'https://www.google.com/search?q=' +
-            encodeURIComponent(`GTA 6 ${shownSpot ? spotLabel(shownSpot) : cleanTitle} location map`),
-          label: position?.pos ? 'Search guides' : 'Find the spot',
-        },
-  );
   const stops = $derived(mapStopsOf(step));
   const markNumber = (place: number) => markNumberOf(stops, place);
   const precisionOf = (focus: 'pin' | number) =>
@@ -127,16 +109,11 @@
       {/key}
     {/if}
 
-    <div class="mapActions">
-      {#if pointOf(step)}
-        <button class="button" id="showStepOnMap" onclick={() => showStepOnMap(step.id)}>
-          <Icon name="map" />Big map
-        </button>
-      {/if}
-      <a class="button" href={exactLink.url} target="_blank" rel="noopener">
-        {exactLink.label}<Icon name="external" />
-      </a>
-    </div>
+    {#if pointOf(step)}
+      <button class="button bigMap" id="showStepOnMap" onclick={() => showStepOnMap(step.id)}>
+        <Icon name="map" />Big map
+      </button>
+    {/if}
   </section>
 {/if}
 
@@ -247,26 +224,14 @@
   .approximate {
     color: var(--color-text-muted);
   }
-  .mapActions {
-    display: grid;
-    /* side by side; one above the other in large text */
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-    gap: var(--space-2);
-  }
-  .mapActions .button {
+  .bigMap {
     min-height: 44px;
-    white-space: normal;
-    text-align: center;
     padding: 0 var(--space-3);
     font: var(--font-callout);
     font-weight: 600;
-    text-decoration: none;
   }
-  .mapActions :global(svg) {
+  .bigMap :global(svg) {
     width: 18px;
     height: 18px;
-  }
-  .mapActions a :global(svg) {
-    color: var(--color-text-muted);
   }
 </style>

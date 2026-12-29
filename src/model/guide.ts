@@ -1,12 +1,24 @@
 /* The guide's content, indexed: the route in play order with each step's chapter, approach and exact position merged
    in. Plain data, built once. Heavy tables (collectibles, street views) live in their own modules and load lazily. */
 import approachesData from './data/approaches.json' with {type: 'json'};
+import directionsData from './data/directions.json' with {type: 'json'};
 import positionsData from './data/positions.json' with {type: 'json'};
 import routeData from './data/route.json' with {type: 'json'};
 import trophiesData from './data/trophies.json' with {type: 'json'};
 import {ROUTE_STEPS} from './routeSteps.ts';
 import {chapterTitle} from './storyArc.ts';
-import type {Approach, CheatCard, ExactPosition, Group, Point, RouteStep, StepType, Trophy, Who} from './types.ts';
+import type {
+  Approach,
+  CheatCard,
+  Directions,
+  ExactPosition,
+  Group,
+  Point,
+  RouteStep,
+  StepType,
+  Trophy,
+  Who,
+} from './types.ts';
 
 export const MAP_CALIBRATION = routeData.calibration;
 export const PLACES = routeData.places as unknown as Record<string, Point>;
@@ -22,6 +34,7 @@ const APPROACHES = approachesData.approaches as Record<string, Approach>;
 export const SURVIVAL_RULES = approachesData.survivalRules as [string, string][];
 export const HEAT_RULES = approachesData.heatRules as [string, string][];
 export const STEALTH_RULES = approachesData.stealthRules as [string, string][];
+const DIRECTIONS = directionsData.directions as Record<string, Directions>;
 const POSITIONS = positionsData.positions as unknown as Record<string, ExactPosition>;
 
 /** a route step with everything the app derives from the other tables */
@@ -32,6 +45,7 @@ export interface Step extends RouteStep {
   group: Group;
   approach?: Approach;
   position?: ExactPosition;
+  directions?: Directions;
 }
 
 const GROUP_BY_ID = new Map(GROUPS.map((group) => [group.id, group]));
@@ -53,6 +67,7 @@ export const STEPS: Step[] = ROUTE_STEPS.map((step, written) => ({step, written}
       group,
       approach: step.approach ?? APPROACHES[step.id],
       position: POSITIONS[step.id],
+      directions: DIRECTIONS[step.id],
     };
   });
 export const STEP_BY_ID = new Map(STEPS.map((step) => [step.id, step]));
