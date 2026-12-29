@@ -315,8 +315,7 @@ for (const {id} of COLLECTIBLE_SETS) assert.ok(SET_SYMBOL_PATHS[id] || CARD_SET_
 for (const id of Object.keys(directionsData.directions))
   assert.ok(STEP_BY_ID.has(id), `directions.json: ${id} is a step`);
 for (const step of STEPS) {
-  if (/^(p$|c[1345]|post)/.test(step.g)) assert.ok(step.directions, `${step.id} has directions`);
-  if (!step.directions) continue;
+  assert.ok(step.directions, `${step.id} has directions`);
   for (const id of step.directions.after ?? [])
     assert.ok(stepById(id).index < step.index, `${step.id} opens after ${id}, which comes later in the route`);
   for (const stop of directionStopsOf(step))
