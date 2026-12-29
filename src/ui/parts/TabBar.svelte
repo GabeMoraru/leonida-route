@@ -92,7 +92,7 @@
     height: var(--tab-bar-height);
     border: 0;
     background: transparent;
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
     transition: color var(--duration-fast) var(--ease-out);
   }
   .tab.current {

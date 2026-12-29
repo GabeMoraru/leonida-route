@@ -7,5 +7,7 @@ export function centerInScroller(element: Element | null | undefined) {
   if (!scroller) return;
   const elementBox = element.getBoundingClientRect(),
     scrollerBox = scroller.getBoundingClientRect();
+  // already in the upper two thirds: scrolling a little would only cut the heading above it
+  if (scroller.scrollTop === 0 && elementBox.bottom < scrollerBox.top + scrollerBox.height * 0.67) return;
   scroller.scrollTop += elementBox.top + elementBox.height / 2 - (scrollerBox.top + scrollerBox.height / 2);
 }

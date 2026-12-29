@@ -54,7 +54,7 @@
   /* quiet: yellow is for the one main action. Its 44px target adds no height to the heading's line */
   .cover {
     flex: none;
-    margin: -13px 0;
+    margin: -16px 0;
     font: var(--font-footnote);
     color: var(--color-text-muted);
     text-decoration-color: var(--color-line-strong);

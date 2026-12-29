@@ -1,5 +1,5 @@
 <!-- A screen's bar under the status bar: back button, a title, actions. Its scroll edge, iOS style: while the content
-     beneath is scrolled, the bar frosts (a blur that fades out at its foot) so nothing reads through the status bar.
+     beneath is scrolled, the bar turns solid (fading out at its foot) so nothing reads through the status bar or its title.
      `scrolled` (0-1) comes from the screen's scroll (kit/ui/Screen.svelte); `title` shows once the large title has
      scrolled under the bar (titleShown). -->
 <script lang="ts">
@@ -44,19 +44,13 @@
     padding-top: var(--top-clear);
     pointer-events: none;
   }
-  /* the frost: fades in with --scrolled (set on the screen), and fades out toward its foot so there is no hard edge */
+  /* fades in with --scrolled (set on the screen). Solid behind the title, so no scrolled text reads through it, then
+     gone within its foot: no hard edge, and no blur to repaint on every scrolled frame */
   .frost {
     position: absolute;
     inset: 0 0 -18px;
     opacity: var(--scrolled, 0);
-    background: linear-gradient(
-      color-mix(in srgb, var(--color-background) 88%, transparent),
-      color-mix(in srgb, var(--color-background) 55%, transparent) 70%,
-      transparent
-    );
-    -webkit-backdrop-filter: blur(14px) saturate(1.3);
-    backdrop-filter: blur(14px) saturate(1.3);
-    mask-image: linear-gradient(black 60%, transparent);
+    background: linear-gradient(var(--color-background) calc(100% - 24px), transparent);
   }
   .row {
     position: relative;

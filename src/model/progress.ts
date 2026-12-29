@@ -58,7 +58,8 @@ export function normalizeProgress(saved: unknown): Progress {
   const done: Record<string, number> = {};
   if (isRecord(raw.done))
     for (const [id, when] of Object.entries(raw.done)) {
-      if (!when || !STEP_BY_ID.has(id)) continue;
+      // 0 is a mark without a time, not the absence of one
+      if ((!when && when !== 0) || !STEP_BY_ID.has(id)) continue;
       done[id] = typeof when === 'number' && Number.isFinite(when) ? when : 0;
     }
   const story = typeof raw.storyStepId === 'string' ? STEP_BY_ID.get(raw.storyStepId) : undefined;

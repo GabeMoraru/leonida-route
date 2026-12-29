@@ -1,15 +1,24 @@
 <!-- The Route tab, the app's first screen: welcome back, the next ticket (and under it the one just stamped, with
-     Undo), the missables before the next point of no
-     return, a session planner, and the chapter stubs. -->
+     Undo), the missables before the next point of no return (loud only when the deadline is close), a session planner,
+     and the chapter stubs. The first launch asks where the player is instead; a finished route shows its last ticket. -->
 <script lang="ts">
-  import {isStepDone, previousSessionAt, progressDocument, setStepDone} from '../../app/progress.svelte.ts';
+  import {tick} from 'svelte';
+  import {
+    isFirstLaunch,
+    isStepDone,
+    previousSessionAt,
+    progressDocument,
+    setStepDone,
+  } from '../../app/progress.svelte.ts';
   import {pulse, rise} from '../../kit/transitions.ts';
   import Screen from '../../kit/ui/Screen.svelte';
   import {shortTitle, type Step} from '../../model/guide.ts';
-  import {lastFinishedStep, nextPointOfNoReturn, nextUp, urgentMissables} from '../../model/story.ts';
+  import {deadlineIsClose, lastFinishedStep, nextPointOfNoReturn, nextUp, urgentMissables} from '../../model/story.ts';
   import {maskSpoilers} from '../../model/text.ts';
   import ChapterStubs from '../parts/ChapterStubs.svelte';
+  import FinishedTicket from '../parts/FinishedTicket.svelte';
   import Icon from '../parts/Icon.svelte';
+  import StartTicket from '../parts/StartTicket.svelte';
   import UpNextTicket from '../parts/UpNextTicket.svelte';
   import {glideOnReflow} from '../parts/glideOnReflow.ts';
   import {openMissables, openPlanner, openSearch, openSettings} from '../sheets/index.ts';
@@ -17,6 +26,15 @@
   const next = $derived(nextUp(progressDocument.value));
   // the ticket last stamped here: a slip of the thumb is taken back right where it happened
   let stamped = $state<Step | null>(null);
+  async function onStamped(step: Step) {
+    const markedWithoutTouch = document.activeElement?.matches(':focus-visible');
+    stamped = step;
+    // the button that had the focus went with its ticket: a keyboard goes on from the way back
+    if (!markedWithoutTouch) return;
+    await tick();
+    document.getElementById('undoStamp')?.focus({preventScroll: true});
+  }
+  const firstLaunch = $derived(isFirstLaunch());
   const ponr = $derived(nextPointOfNoReturn(progressDocument.value));
   const urgent = $derived(urgentMissables(progressDocument.value));
   const urgentSummary = $derived(
@@ -54,13 +72,12 @@
       </p>
     {/if}
 
-    {#if next}
-      <UpNextTicket step={next} onstamped={(step) => (stamped = step)} />
+    {#if firstLaunch}
+      <StartTicket />
+    {:else if next}
+      <UpNextTicket step={next} onstamped={onStamped} />
     {:else}
-      <article class="ticket finished">
-        <h2>Route complete</h2>
-        <p>Every step is done. Leonida is yours.</p>
-      </article>
+      <FinishedTicket />
     {/if}
 
     {#if stamped && isStepDone(stamped.id)}
@@ -75,8 +92,14 @@
       </div>
     {/if}
 
-    {#if ponr && urgent.length}
-      <button class="missables" id="openMissables" onclick={openMissables} in:rise out:rise>
+    {#if ponr && urgent.length && !firstLaunch}
+      <button
+        class={['missables', deadlineIsClose(progressDocument.value) && 'close']}
+        id="openMissables"
+        onclick={openMissables}
+        in:rise
+        out:rise
+      >
         <span class="count serial" {@attach pulse(urgent.length)}>{urgent.length}</span>
         {#key ponr.id + urgentSummary}
           <span class="text" in:rise={{y: 6}}>
@@ -88,11 +111,13 @@
       </button>
     {/if}
 
-    <button class="planner" id="openPlanner" onclick={openPlanner}>
-      <Icon name="calendar" />
-      <span class="text"><strong>Plan a session</strong><span>What fits in the time you have</span></span>
-      <Icon name="chevron" />
-    </button>
+    {#if next && !firstLaunch}
+      <button class="planner" id="openPlanner" onclick={openPlanner}>
+        <Icon name="calendar" />
+        <span class="text"><strong>Plan a session</strong><span>What fits in the time you have</span></span>
+        <Icon name="chevron" />
+      </button>
+    {/if}
 
     <h2 class="sectionLabel">Chapters</h2>
     <ChapterStubs />
@@ -130,19 +155,6 @@
     flex: none;
     min-width: var(--tap-min);
   }
-  .finished {
-    margin-bottom: var(--space-3);
-    padding: var(--space-5);
-  }
-  .finished p {
-    margin: 0;
-  }
-  .finished h2 {
-    margin: 0 0 var(--space-2);
-    font: var(--font-ticket);
-    text-transform: uppercase;
-    color: var(--color-success);
-  }
   .missables,
   .planner {
     display: flex;
@@ -157,19 +169,47 @@
     text-align: left;
     transition: transform var(--duration-fast) var(--ease-out);
   }
+  /* a ticket stub like the chapters' under it: the count on its own field at the left, the words beside it. Far from
+     the deadline only the count is coral; close to it the whole strip is */
   .missables {
+    padding: 0 var(--space-4) 0 0;
+    overflow: clip;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-raised);
+    transition:
+      transform var(--duration-fast) var(--ease-out),
+      background-color var(--duration-base) var(--ease-out),
+      color var(--duration-base) var(--ease-out);
+  }
+  .missables .count {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    width: 58px;
+    font: 900 var(--font-size-display-2xl) / 1 var(--font-family-display);
+    color: var(--color-missable);
+    background: color-mix(in srgb, var(--color-missable) 14%, var(--color-surface));
+    transition:
+      background-color var(--duration-base) var(--ease-out),
+      color var(--duration-base) var(--ease-out);
+  }
+  .missables .text {
+    padding: var(--space-3) 0;
+  }
+  .missables .text span {
+    color: var(--color-text-muted);
+  }
+  .missables.close,
+  .missables.close .count {
     color: var(--color-background);
     background: var(--color-missable);
+  }
+  .missables.close .text span {
+    color: color-mix(in srgb, var(--color-background) 80%, var(--color-missable));
   }
   .missables:active,
   .planner:active {
     transform: scale(0.98);
-  }
-  /* two digits wide whatever the count: a count going down never shifts the words beside it */
-  .missables .count {
-    min-width: 2ch;
-    text-align: center;
-    font: 900 var(--font-size-display-3xl) / 1 var(--font-family-display);
   }
   .text {
     flex: 1;
@@ -185,9 +225,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .missables .text span {
-    color: color-mix(in srgb, var(--color-background) 75%, var(--color-missable));
   }
   .planner {
     background: var(--color-surface);

@@ -16,7 +16,6 @@ colors:
   on-lime: '#142000'
   jason-orange: '#ff9a3c'
   lucia-cyan: '#4fd3e8'
-  secret-violet: '#c39bff'
   money-mint: '#7be0a0'
   chapter-teal: '#19b394'
   chapter-sky: '#3fa7ff'
@@ -123,7 +122,6 @@ spacing:
   space-4: 16px
   space-5: 20px
   space-6: 24px
-  space-8: 32px
 components:
   button:
     backgroundColor: '{colors.stock-raised}'
@@ -178,7 +176,7 @@ inked teal-black paper in three layers; saturated process inks print on it, and 
 (guilloche) and perforation rows are the ticket's own furniture, used where a real ticket has them.
 
 Color commits at region scale: a chapter owns one flat ink across its stub and its ticket band (`chapterInk`), rather
-than scattering accents. Only the current step carries full ink; everything else rests in muted print. Rows are fixed
+than scattering accents. Story missions and the current step carry full ink; side work rests in muted print. Rows are fixed
 furniture: the same columns in the same place, only the contents change.
 
 **Key Characteristics:**
@@ -202,15 +200,16 @@ Process inks on night stock: a quiet three-layer ground so a few saturated inks 
 ### Secondary
 
 - **Flamingo Coral** (#ff6b5e, `--color-missable`, also `--color-danger`): missable, the point of no return,
-  destructive actions. The missables strip on Route is a full coral field.
+  destructive actions. Coral gets louder as the deadline comes closer: the missables strip on Route is a
+  quiet stub with coral ink, and a full coral field only when `deadlineIsClose` (`story.ts`).
 - **Lime** (#a6e34b, `--color-success`): done, found, earned; the check box fill, the DONE and COMPLETE stamps, the
   default meter ink. Text on it is `--color-on-success`.
 
 ### Tertiary
 
-- **Who plays it:** Jason Orange (#ff9a3c, `--color-jason`, also `--color-warm`), Lucia Cyan (#4fd3e8,
+- **Who plays it:** Jason Orange (#ff9a3c, `--color-jason`), Lucia Cyan (#4fd3e8,
   `--color-lucia`); both split half and half.
-- **Kinds of step:** Secret Violet (#c39bff, `--color-secret`), Money Mint (#7be0a0, `--color-money`).
+- **Kinds of step:** Money Mint (#7be0a0, `--color-money`).
 - **Chapter fields** (`--ink-chapter-0` to `--ink-chapter-5`, `--ink-chapter-extra`): Prologue and Chapter 1 teal
   (#19b394), 2 sky (#3fa7ff), 3 pink (#ff4fa3), 4 orange (#ff8f2e), 5 violet (#9b6bff); post-game and any-time steps
   gold (#d9c27a). Used at region scale only, through a component's `--ink`.
@@ -232,7 +231,7 @@ Process inks on night stock: a quiet three-layer ground so a few saturated inks 
 
 **The One Job Rule.** Each process ink means one thing; a color used for decoration where it does not carry its meaning is wrong.
 
-**The Full Ink Rule.** Only the current step and the one main action print in full ink; other rows stay in muted print.
+**The Full Ink Rule.** Story missions, the current step and the one main action print in full ink; side work rests in muted print, and what the story has passed or is done prints faint.
 
 **The Foil Rule.** Silver foil appears only over something hidden; never as a decorative metallic.
 
@@ -273,10 +272,12 @@ a smaller one by itself.
 
 ## Layout
 
-iPhone only, one column. `--page-gutter` 16px; a 4px spacing grid (`--space-1` to `--space-8`). Tap targets are at
-least 44px (`--tap-min`); buttons 50px, list rows and fields 52px. A frosted bottom tab bar (`--tab-bar-height` 56px:
+iPhone only, one column. `--page-gutter` 16px; a 4px spacing grid (`--space-1` to `--space-6`). Tap targets are at
+least 44px (`--tap-min`); buttons 50px, list rows and fields 52px. A bottom tab bar (`--tab-bar-height` 56px:
 Route, Map, Checklists, Story); every screen's foot clears it (`--bottom-clear`). Sections open with a `.sectionLabel`
-(24px above, 8px below), the iOS grouped-list header in print ink.
+(24px above, 8px below), the iOS grouped-list header in print ink. A tab's root prints its title on the row of its
+actions (`rootTitle` in `Screen.svelte`), so no tab opens on an empty header. The top bar is solid stock that fades out at
+its foot, never a blur.
 
 ## Elevation & Depth
 
@@ -299,6 +300,9 @@ CSS borders. Perforation (`--perforation`, `.perforation`): a 6px row of punched
 
 ## Components
 
+- **Stub ticket** (`.stubTicket`, with `.ticketBody`, `.ticketStub`, `.ticketBand` in `ticket.css`): the shape of the one
+  ticket that matters on a screen: a body and a stub joined by a seam of real holes, a notch at each end. Mark done lives
+  on the stub. Plain lists stay on `.ticket`.
 - **Buttons** (`.button`): full width, raised stock, headline type, 50px, radius medium; `:active` scales to 0.97 on
   pressed stock; disabled at 40% opacity. `.primary` is sun yellow, one per view. `.danger` keeps raised stock with
   coral text.
@@ -307,7 +311,7 @@ CSS borders. Perforation (`--perforation`, `.perforation`): a 6px row of punched
   upper case, tracked) and the serial step number. The Up next ticket (`UpNextTicket.svelte`) adds the mission title,
   who chip, where line and Mark done.
 - **Stamp** (`.stampInk`, each stamp sets its own size and place): marking done slams a lime DONE stamp (display 900, 34px, double 3px lime rule, worn by a radial mask) and
-  tears the ticket off; a finished chapter is stamped COMPLETE while stubs rain down (`ticketRain.ts`).
+  tears the ticket off its stub (`tearTicketOff.ts`); a finished chapter is stamped COMPLETE while stubs rain down (`ticketRain.ts`).
 - **Who chip** (`.who`): 20px, radius xs, display 800 12px upper case, stock-color text on the player's ink.
 - **Tag** (`.tag`): 20px quiet pill with an inset hairline; `.missable` coral outline (closes later), `.urgent` solid coral
   (missable this mission, or the next point of no return: the most urgent prints loudest), `.done` lime outline.
@@ -343,8 +347,7 @@ Curves and durations are tokens in `theme.css`: `--ease-out` (a steep decelerati
 meters, the tear knob).
 
 - **The stamp is the one deliberate bounce.** `stampLands.ts` slams the DONE stamp down from 2.4× and faint, overshoots
-  to 0.94 and settles at its tilt; then what it struck dips 3px and comes back. `--ease-stamp` is that overshoot as a
-  curve. `--ease-spring` is kept for physical snaps (a switch knob, a map pin, a reordered spot), never for indicators:
+  to 0.94 and settles at its tilt; then what it struck dips 3px and comes back. `--ease-spring` is kept for physical snaps (a switch knob, a map pin, a reordered spot), never for indicators:
   the tab ink slides on `--ease-out`.
 - **Continuity:** a push slides the new screen in; a tab switch fades the new screen in over the old one. A tapped title
   (a row's, the Up next ticket's, the Done bar's next ticket) morphs into the step screen's title, clipped to its box,
@@ -370,6 +373,6 @@ meters, the tear knob).
 
 - **Don't** use foil, or a metallic gradient, over anything that is not hidden.
 - **Don't** give an ink a second job (coral for decoration, yellow for a secondary action).
-- **Don't** print resting rows in full ink; only the current step gets it.
+- **Don't** print side work in full ink; the spine of the route (story missions, the current step) gets it.
 - **Don't** blur spoilers instead of foiling them; blur only shows while foil is clearing.
 - **Don't** set reading text in the display face.

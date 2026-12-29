@@ -183,6 +183,24 @@ export function showScene(name) {
       navigator.resetTo(tab('route'));
       void T.openMissables();
       break;
+    case 'firstLaunch':
+      progressDocument.value = normalizeProgress({});
+      navigator.resetTo(tab('route'));
+      break;
+    case 'routeFinished':
+      progressDocument.value = normalizeProgress({
+        storyStepId: T.STORY_STEPS.at(-1).id,
+        done: Object.fromEntries(T.STEPS.map((step) => [step.id, 1e12])),
+      });
+      navigator.resetTo(tab('route'));
+      break;
+    case 'chapterPassed': {
+      // Chapter 1 from Chapter 3: its first section finished (folded), the rest still to tick off
+      const [firstGroup] = T.CHAPTERS.find((chapter) => chapter.key === '1').groups;
+      for (const step of T.STEPS) if (step.g === firstGroup.id) progressDocument.value.done[step.id] = 1;
+      navigator.resetTo(tab('route'), {screen: 'chapter', chapterKey: '1'});
+      break;
+    }
     case 'listsStarted':
       // a set finished, one under way, the rest untouched
       navigator.resetTo(tab('lists'));
@@ -244,6 +262,9 @@ export const SCENES = [
   'search',
   'planner',
   'missables',
+  'firstLaunch',
+  'routeFinished',
+  'chapterPassed',
   'storyEndingScratched',
   'searchFilters',
   'plannerFinished',

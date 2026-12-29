@@ -6,6 +6,7 @@
   import {currentStoryStep, progressDocument} from '../../app/progress.svelte.ts';
   import {CHAPTERS, stepsOfChapter, type Chapter} from '../../model/guide.ts';
   import {countDone} from '../../model/story.ts';
+  import {rise} from '../../kit/transitions.ts';
   import Icon from './Icon.svelte';
 
   const currentChapterKey = $derived(String(currentStoryStep().chapter));
@@ -25,12 +26,7 @@
   {#each stats as { chapter, done, total }, index (chapter.key)}
     {#if index}<div class="perforation" aria-hidden="true"></div>{/if}
     <button
-      class={[
-        'stub',
-        chapter.key === currentChapterKey && 'current',
-        done === total && 'complete',
-        isBehind(chapter) && 'behind',
-      ]}
+      class={['stub', chapter.key === currentChapterKey && 'current', isBehind(chapter) && 'behind']}
       style:--ink={inkOf(chapter)}
       style:--fraction={total ? done / total : 0}
       data-chapter={chapter.key}
@@ -38,14 +34,21 @@
     >
       <span class="numeral" aria-hidden="true">{numeralOf(chapter)}</span>
       <span class="text">
-        <span class="name">{chapter.title}</span>
+        <span class="name">
+          {chapter.title}{#if done === total}<span class="tick"><Icon name="check" /></span>{/if}
+        </span>
         <span class="sub">
           {#if chapter.key === currentChapterKey}<span class="here">You are here</span>{/if}
-          {#if isBehind(chapter) && done < total}<span class="behindTag">Behind you</span>{/if}
-          <span class="serial">{done}/{total}</span>
-          {chapter.number == null ? 'any time' : 'steps'}
+          {#if isBehind(chapter) && done < total}
+            <!-- played before the app was, or left behind: never a score of nought -->
+            <span class="playedTag">Played</span><span><span class="serial">{total - done}</span> not ticked</span>
+          {:else}
+            <span><span class="serial">{done}/{total}</span> {chapter.number == null ? 'any time' : 'steps'}</span>
+          {/if}
         </span>
-        <span class="meter" style:--meter-ink="var(--ink)"><span></span></span>
+        {#if done}<span class="meter" style:--meter-ink="var(--ink)" in:rise={{y: 4}} out:rise={{y: 4}}>
+            <span></span>
+          </span>{/if}
       </span>
       <span class="go" aria-hidden="true"><Icon name="chevron" /></span>
     </button>
@@ -107,6 +110,17 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .tick {
+    color: var(--color-success);
+  }
+  .tick :global(svg) {
+    display: inline;
+    width: 0.9em;
+    height: 0.9em;
+    margin-left: 6px;
+    vertical-align: -0.1em;
+    stroke-width: 3;
+  }
   .sub {
     display: flex;
     align-items: center;
@@ -121,7 +135,7 @@
     color: var(--color-on-accent);
     background: var(--color-accent);
   }
-  .behindTag {
+  .playedTag {
     padding: 2px 6px;
     border-radius: var(--radius-xs);
     font: var(--font-caption);
@@ -130,10 +144,6 @@
   }
   .behind .name {
     color: var(--color-text-muted);
-  }
-  .complete .name::after {
-    content: ' ✓';
-    color: var(--color-success);
   }
   .go {
     color: var(--color-text-faint);

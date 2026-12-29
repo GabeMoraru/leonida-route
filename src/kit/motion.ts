@@ -103,11 +103,16 @@ let runningTransition: ViewTransition | undefined;
 /**
  * Runs `update` (a change of screen) as a View Transition: the new screen slides in (push), the old one slides back
  * out (pop), or they cross-fade (fade); elements sharing a view-transition-name morph. Reduced motion: a plain cross
- * fade. CSS: kit/styles/kit.css html[data-navigation].
+ * fade. CSS: kit/styles/kit.css html[data-navigation]. `onShown` runs once the new screen is in the page, before it shows.
  */
-export function viewTransition(direction: NavigationDirection, update: () => void): ViewTransition | undefined {
+export function viewTransition(
+  direction: NavigationDirection,
+  update: () => void,
+  onShown?: () => void,
+): ViewTransition | undefined {
   if (!document.startViewTransition) {
     update();
+    void tick().then(onShown);
     return undefined;
   }
   const root = document.documentElement;
@@ -115,6 +120,7 @@ export function viewTransition(direction: NavigationDirection, update: () => voi
   const transition = document.startViewTransition(async () => {
     update();
     await tick();
+    onShown?.();
   });
   runningTransition = transition;
   // a skipped transition (a newer one started) rejects `ready`; the update still ran
