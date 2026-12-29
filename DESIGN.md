@@ -16,7 +16,6 @@ colors:
   on-lime: '#142000'
   jason-orange: '#ff9a3c'
   lucia-cyan: '#4fd3e8'
-  secret-violet: '#c39bff'
   money-mint: '#7be0a0'
   chapter-teal: '#19b394'
   chapter-sky: '#3fa7ff'
@@ -123,7 +122,6 @@ spacing:
   space-4: 16px
   space-5: 20px
   space-6: 24px
-  space-8: 32px
 components:
   button:
     backgroundColor: '{colors.stock-raised}'
@@ -165,20 +163,20 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Leonida Route
-Colors: primary: sun-yellow #ffd23f; secondary: flamingo-coral #ff6b5e; tertiary: jason-orange #ff9a3c; neutral: stock #0a1214; primary: on-sun-yellow #1d1600; secondary: lime #a6e34b (+19 more in the sidecar)
+Colors: primary: sun-yellow #ffd23f; secondary: flamingo-coral #ff6b5e; tertiary: jason-orange #ff9a3c; neutral: stock #0a1214; primary: on-sun-yellow #1d1600; secondary: lime #a6e34b (+18 more in the sidecar)
 Fonts: Big Shoulders Display (large-title, ticket, title, serial, display-5xl, display-4xl, display-2xl, display-l, display-m, display-xs); -apple-system (headline, body, callout, footnote, caption)
 Type sizes: large-title 42px, ticket 40px, title 26px, serial 15px, display-5xl 64px, display-4xl 52px, display-2xl 34px, display-l 22px, display-m 17px, display-xs 12px, headline 17px, body 17px (+3 more in the frontmatter)
-Spacing: space-1 4px, space-2 8px, space-3 12px, space-4 16px, space-5 20px, space-6 24px, space-8 32px
+Spacing: space-1 4px, space-2 8px, space-3 12px, space-4 16px, space-5 20px, space-6 24px
 Radius: 2xs 2px, xs 4px, small 8px, medium 12px, large 18px, sheet 28px, pill 999px
 North Star: "The Scratch-off Ticket Book"
 Rules:
 - The One Job Rule. Each process ink means one thing; a color used for decoration where it does not carry its meaning is wrong.
-- The Full Ink Rule. Only the current step and the one main action print in full ink; other rows stay in muted print.
+- The Full Ink Rule. Story missions, the current step and the one main action print in full ink; side work rests in muted print, and what the story has passed or is done prints faint.
 - The Foil Rule. Silver foil appears only over something hidden; never as a decorative metallic.
 Don't:
 - Don't use foil, or a metallic gradient, over anything that is not hidden.
 - Don't give an ink a second job (coral for decoration, yellow for a secondary action).
-- Don't print resting rows in full ink; only the current step gets it.
+- Don't print side work in full ink; the spine of the route (story missions, the current step) gets it.
 - Don't blur spoilers instead of foiling them; blur only shows while foil is clearing.
 - Don't set reading text in the display face.
 Do:

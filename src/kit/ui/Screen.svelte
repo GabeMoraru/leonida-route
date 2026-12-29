@@ -1,6 +1,6 @@
 <!-- One full screen: it scrolls its own content under a TopBar (kit/ui/TopBar.svelte) and keeps clear of the status
      bar and the home indicator. With `largeTitle`, the title sits big at the top of the content and moves into the bar
-     as it scrolls away, iOS style. `onback` shows the back button and lets a swipe from the left edge (or Escape, on a
+     as it scrolls away, iOS style; on a root screen (no `onback`) it shares the actions' row. `onback` shows the back button and lets a swipe from the left edge (or Escape, on a
      keyboard, with no sheet open) go back.
      `immersive`: no bar and no padding (a full-bleed 3D or game screen); a scrim keeps the status bar readable.
      Both edges: nothing readable or tappable under the status bar's blur (--top-clear) or the home indicator
@@ -9,6 +9,7 @@
   import type {Snippet} from 'svelte';
   import {draggable} from '../gesture.ts';
   import {anySheetOpen} from '../sheets.svelte.ts';
+  import appConfig from '../../../app.config.ts';
   import TopBar from './TopBar.svelte';
 
   let {
@@ -67,14 +68,15 @@
   });
 </script>
 
+<svelte:head><title>{title === appConfig.name ? title : `${title} · ${appConfig.name}`}</title></svelte:head>
 <svelte:window
   onkeydown={(event) => {
     if (event.key === 'Escape' && onback && !anySheetOpen() && !event.defaultPrevented) onback();
   }}
 />
 
-<section
-  class={['screen', immersive && 'immersive']}
+<main
+  class={['screen', immersive && 'immersive', largeTitle && !onback && 'rootTitle']}
   id="screen-{id}"
   data-screen={id}
   aria-label={title}
@@ -91,7 +93,7 @@
     </div>
     <div class="homeIndicatorFade" aria-hidden="true"></div>
   {/if}
-</section>
+</main>
 
 <style>
   .screen {
@@ -107,12 +109,29 @@
     padding: calc(var(--top-clear) + 52px) calc(var(--page-gutter) + var(--safe-right))
       calc(var(--bottom-clear) + var(--space-6)) calc(var(--page-gutter) + var(--safe-left));
     -webkit-overflow-scrolling: touch;
+    /* a control reached by keyboard stops clear of both bars (--foot-bar: a screen's own pinned bar) */
+    scroll-padding: calc(var(--top-clear) + 60px) 0 calc(var(--bottom-clear) + var(--foot-bar, 0px) + var(--space-6));
   }
   .largeTitle {
     margin: 0 0 var(--space-4);
     font: var(--font-large-title);
     letter-spacing: -0.01em;
     text-wrap: balance;
+  }
+  /* focused by code when its screen opens (kit/screenPlace.ts): a place to read from, not a control */
+  .screen :global(h1:focus) {
+    outline: none;
+  }
+  /* a root screen has no back button: its title sits on the actions' row instead of under an empty one */
+  .rootTitle .scroller {
+    padding-top: var(--top-clear);
+  }
+  .rootTitle .largeTitle {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    margin-bottom: var(--space-3);
+    padding-right: calc(2 * var(--tap-min) + var(--space-3));
   }
   /* the foot's scroll edge: content scrolling past the home indicator fades out instead of running under it */
   .homeIndicatorFade {

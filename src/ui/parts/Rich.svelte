@@ -5,6 +5,7 @@
   import Foil from './Foil.svelte';
 
   let {text, ownerId, emphasis = true}: {text: string; ownerId: string; emphasis?: boolean} = $props();
+  // a dot between names stays with the name before it: no line starts with one
   const runs = $derived(textRuns(text, ownerId, {emphasis}));
 </script>
 
@@ -15,7 +16,7 @@
       class="code"
     >
       {run.text}
-    </strong>{:else}{run.text}{/if}{/each}
+    </strong>{:else}{run.text.replaceAll(' · ', '\u00a0· ')}{/if}{/each}
 
 <style>
   .lead {

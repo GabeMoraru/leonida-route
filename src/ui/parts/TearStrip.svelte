@@ -99,12 +99,12 @@
     if (ripping || (event.detail > 0 && travelledPx > TAP_SLOP_PX)) return;
     confirming = true;
     await tick();
-    notYetButton?.focus();
+    notYetButton?.focus({preventScroll: true});
   }
   async function notYet() {
     confirming = false;
     await tick();
-    strip?.focus();
+    strip?.focus({preventScroll: true});
   }
 </script>
 
@@ -122,7 +122,7 @@
     <button
       class="strip"
       {id}
-      aria-label="Mark done anyway"
+      aria-label="Tear off: mark done anyway"
       aria-describedby="{id}-why"
       bind:this={strip}
       onpointerdown={(event) => (pressedAt = {x: event.clientX, y: event.clientY})}

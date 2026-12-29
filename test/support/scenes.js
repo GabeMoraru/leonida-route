@@ -22,6 +22,7 @@ export function showScene(name) {
   // spoilers hidden
   progressDocument.value = normalizeProgress({storyStepId: 'wtvc'});
   preferencesDocument.value = normalizePreferences({});
+  T.forgetTrophyList();
   T.mapMemory.camera = null;
   T.mapMemory.upNextStepId = null;
   const tab = (tabName, extra = {}) => {
@@ -77,7 +78,11 @@ export function showScene(name) {
           navigator.resetTo(tab('map'));
           whenKeyShows();
         };
-        const whenKeyShows = () => (document.querySelector('#mapKey') ? resolve(name) : setTimeout(whenKeyShows, 30));
+        // the key shows as the flight lands, the pins are laid out for the new zoom a frame later: until then they carry
+        // a counter-scale, and on a busy machine the crawlers measured them off screen
+        const pinsLaidOut = () => [...document.querySelectorAll('.pins .slot')].every((slot) => !slot.style.transform);
+        const whenKeyShows = () =>
+          document.querySelector('#mapKey') && pinsLaidOut() ? resolve(name) : setTimeout(whenKeyShows, 30);
         openOnceGone();
       });
     case 'lists':
@@ -145,10 +150,13 @@ export function showScene(name) {
           if (element) then(element);
           else requestAnimationFrame(() => whenShown(selector, then));
         };
-        whenShown('#toggleFilters', (button) => {
-          button.click();
-          whenShown('#showResults', () => resolve(name));
-        });
+        const openFilters = () =>
+          whenShown('#toggleFilters', (button) => {
+            button.click();
+            whenShown('#showResults', () => resolve(name));
+          });
+        // a frame later: a Search left open by the scene before is gone by then
+        requestAnimationFrame(openFilters);
       });
     case 'plannerFinished':
       progressDocument.value = normalizeProgress({done: Object.fromEntries(T.STEPS.map((step) => [step.id, 1]))});
@@ -183,6 +191,24 @@ export function showScene(name) {
       navigator.resetTo(tab('route'));
       void T.openMissables();
       break;
+    case 'firstLaunch':
+      progressDocument.value = normalizeProgress({});
+      navigator.resetTo(tab('route'));
+      break;
+    case 'routeFinished':
+      progressDocument.value = normalizeProgress({
+        storyStepId: T.STORY_STEPS.at(-1).id,
+        done: Object.fromEntries(T.STEPS.map((step) => [step.id, 1e12])),
+      });
+      navigator.resetTo(tab('route'));
+      break;
+    case 'chapterPassed': {
+      // Chapter 1 from Chapter 3: its first section finished (folded), the rest still to tick off
+      const [firstGroup] = T.CHAPTERS.find((chapter) => chapter.key === '1').groups;
+      for (const step of T.STEPS) if (step.g === firstGroup.id) progressDocument.value.done[step.id] = 1;
+      navigator.resetTo(tab('route'), {screen: 'chapter', chapterKey: '1'});
+      break;
+    }
     case 'listsStarted':
       // a set finished, one under way, the rest untouched
       navigator.resetTo(tab('lists'));
@@ -244,6 +270,9 @@ export const SCENES = [
   'search',
   'planner',
   'missables',
+  'firstLaunch',
+  'routeFinished',
+  'chapterPassed',
   'storyEndingScratched',
   'searchFilters',
   'plannerFinished',

@@ -18,8 +18,8 @@ export type AppRoute =
   | {screen: 'chapter'; chapterKey: string}
   | {screen: 'set'; setId: string}
   | {screen: 'trophies'}
-  /** a chapter just finished: the celebration */
-  | {screen: 'chapterDone'; chapter: number};
+  /** a chapter just finished, or the whole route: the celebration */
+  | {screen: 'chapterDone'; chapter: number | 'route'};
 
 export const navigator = createNavigator<AppRoute>({screen: 'tab', tab: 'route'});
 
