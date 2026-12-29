@@ -30,8 +30,10 @@
   <ul class="group">
     <li>
       <button class="groupRow" id="openStoryPicker" onclick={openStoryPicker}>
-        Current mission
-        <span class="detail current" {@attach pulse(currentStoryStep().id)}>{shortTitle(currentStoryStep())}</span>
+        <span class="missionRow">
+          Current mission
+          <span class="current" {@attach pulse(currentStoryStep().id)}>{shortTitle(currentStoryStep())}</span>
+        </span>
         <Icon name="chevron" />
       </button>
     </li>
@@ -128,11 +130,18 @@
     font: var(--font-callout);
     text-align: right;
   }
-  .current {
+  /* the mission sits at the row's end, or on a line of its own where the two don't fit */
+  .missionRow {
+    flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 var(--space-3);
+  }
+  .current {
+    font: var(--font-callout);
     color: var(--color-accent);
   }
   button.groupRow > :global(svg:last-child) {
@@ -141,6 +150,7 @@
     color: var(--color-text-faint);
   }
   .counts {
+    flex-wrap: wrap;
     justify-content: space-between;
     font: var(--font-footnote);
     color: var(--color-text-muted);

@@ -32,5 +32,6 @@ these, so merge by hand. One line per change: add yours at the end.
 - `crawl.js` lists a scene's controls on the page that taps the first one, crawls without WebGL on a page a core, and takes `CRAWL_SCENES`; `mobile.js` measures every phone at once without WebGL; `ci.yml` runs 6 test jobs.
 - `docs.js` checks `.claude/rules/` too.
 - `deploy.yml` names the Pages artifact per run attempt (a re-run of a failed deploy found two and refused), and waits until GitHub lists it before publishing.
+- `install.js` follows the guide's clip from the scene after the one playing (on a loaded runner that one's press was over before the test looked, and the next came after its timeout).
 - Base tests adapted to this app: `test/stage.js` (the celebration's scene), `test/build.js` (offline Checklists, a
   chapter screen across a deploy), `test/motion.js` (edge swipe on a chapter). Re-adapt them after `npm run sync-base`.

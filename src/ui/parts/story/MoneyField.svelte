@@ -1,6 +1,7 @@
 <!-- One balance the player types in ("$75k", "1.2m", "150,000"): saved as they type when it reads as money, an inline
      error when it doesn't, tidied to dollars when they leave the field. -->
 <script lang="ts">
+  import {untrack} from 'svelte';
   import {progressDocument, setBalance} from '../../../app/progress.svelte.ts';
   import {rise} from '../../../kit/transitions.ts';
   import {formatMoney, parseMoney} from '../../../model/money.ts';
@@ -15,7 +16,10 @@
   // a change from elsewhere (restore, sync) shows when the player isn't typing
   $effect(() => {
     const saved = progressDocument.value.money[account];
-    if (!focused) typedText = formatted(saved);
+    // untracked: leaving the field keeps what doesn't read as money there, with its error
+    if (untrack(() => focused)) return;
+    typedText = formatted(saved);
+    invalid = false;
   });
 
   function onTyped() {

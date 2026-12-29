@@ -107,6 +107,39 @@ export function showScene(name) {
       T.storySection.section = name.slice('story'.length).toLowerCase() || 'story';
       break;
     }
+    case 'storyEndingScratched':
+      // one ending scratched off: the others stay covered, and it can be covered again
+      navigator.resetTo(tab('story'));
+      T.storySection.section = 'ending';
+      T.reveal(T.lineSpoilerKey('endings', T.toBullets(T.ENDINGS.spoiler).items[1]));
+      return new Promise((resolve) => {
+        const whenShown = () => {
+          const heading = document.querySelector('[data-cover]');
+          if (!heading) return requestAnimationFrame(whenShown);
+          heading.scrollIntoView({block: 'center'});
+          resolve(name);
+        };
+        whenShown();
+      });
+    case 'searchFilters':
+      navigator.resetTo(tab('route'));
+      void T.openSearch();
+      return new Promise((resolve) => {
+        const whenShown = (selector, then) => {
+          const element = document.querySelector(selector);
+          if (element) then(element);
+          else requestAnimationFrame(() => whenShown(selector, then));
+        };
+        whenShown('#toggleFilters', (button) => {
+          button.click();
+          whenShown('#showResults', () => resolve(name));
+        });
+      });
+    case 'plannerFinished':
+      progressDocument.value = normalizeProgress({done: Object.fromEntries(T.STEPS.map((step) => [step.id, 1]))});
+      navigator.resetTo(tab('route'));
+      void T.openPlanner();
+      break;
     case 'storyPicker':
       navigator.resetTo(tab('route'));
       void T.openStoryPicker();
@@ -195,6 +228,9 @@ export const SCENES = [
   'search',
   'planner',
   'missables',
+  'storyEndingScratched',
+  'searchFilters',
+  'plannerFinished',
   'listsStarted',
   'trophyOpen',
 ];
