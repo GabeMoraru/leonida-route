@@ -87,7 +87,7 @@
     <h2 class="sectionLabel">Watch</h2>
     {#each videos as video (video.id)}
       <figure>
-        <div class={['screen', playing?.video !== video && missingStills[stillUrl(video, 1)] && 'plate']}>
+        <div class="screen">
           {#if playing?.video === video}
             {#key playing.from}
               <iframe
@@ -150,11 +150,6 @@
     aspect-ratio: 16 / 9;
     border-radius: var(--radius-medium);
     overflow: hidden;
-  }
-  /* no still to show: a short printed plate, not an empty screen; the player gets its full height back */
-  .screen.plate,
-  .plate .still {
-    aspect-ratio: 4;
   }
   .still {
     --ink: var(--color-text-faint);

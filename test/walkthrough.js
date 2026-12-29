@@ -44,12 +44,13 @@ try {
   await page.evaluate(() => (T.progressDocument.value.revealed['prep-missions:stills'] = true));
   await page.locator('.walkthrough .cover').first().waitFor({state: 'detached'});
 
-  // no connection: a still that can't load leaves a short plate that still plays
+  // no connection: a still that can't load leaves its printed plate, which still plays
   await page.route('https://i.ytimg.com/**', (route) => route.abort());
   await showStep('lab-fees');
   await page.locator('.walkthrough').scrollIntoViewIfNeeded();
-  await page.locator('.walkthrough .plate .still').click();
-  await page.locator('.walkthrough .screen:not(.plate) iframe').waitFor();
+  await page.locator('.walkthrough .screen img').waitFor({state: 'detached'});
+  await page.locator('.walkthrough .screen .still').click();
+  await page.locator('.walkthrough .screen iframe').waitFor();
   assert.deepEqual(page.errors, []);
   console.log('Passed walkthrough: stills cover, uncover and play from their moment');
 } finally {
