@@ -24,7 +24,9 @@ import {
   urgentMissables,
 } from '../src/model/story.ts';
 import {maskSpoilers, textRuns, toBullets} from '../src/model/text.ts';
+import {clockTime, secondsAtStill, videosFor} from '../src/model/videos.ts';
 import {wayAheadOf} from '../src/model/wayAhead.ts';
+import videosData from '../src/model/data/videos.json' with {type: 'json'};
 
 const modelFiles = readdirSync(new URL('../src/model/', import.meta.url)).filter((name) => name.endsWith('.ts'));
 for (const name of modelFiles) {
@@ -211,6 +213,20 @@ assert.deepEqual(
   [[0, 0]],
 );
 assert.equal(posterTilesIn(0, 0, POSTER_WIDTH, POSTER_HEIGHT).length, POSTER_TILES.length);
+
+// ---- walkthrough videos
+const collectibleSetIds = new Set(COLLECTIBLES.map((item) => item.set));
+for (const [id, videos] of Object.entries(videosData.videos)) {
+  assert.ok(STEP_BY_ID.has(id) || collectibleSetIds.has(id), `videos.json: ${id} is a step or a collectible set`);
+  for (const video of videos) {
+    assert.match(video.id, /^[\w-]{11}$/, `videos.json: ${id} has a YouTube id`);
+    assert.ok(video.by && video.seconds > 0, `videos.json: ${id} names its channel and length`);
+    assert.ok(videos.length === 1 || video.label, `videos.json: ${id} labels each of its videos`);
+  }
+}
+for (const setId of collectibleSetIds) assert.ok(videosFor(setId).length, `${setId} has a video`);
+assert.equal(secondsAtStill(videosFor('wtvc')[0], 2), 230);
+assert.deepEqual([461, 12657].map(clockTime), ['7:41', '3:30:57']);
 
 console.log(
   `Passed model: ${modelFiles.length} files import in Node; route, story, text, money, planner and way-ahead rules`,

@@ -11,8 +11,8 @@ Coming from the Mac guide? Settings › Backup › Import its progress.json.
 
 - **Route**: the next mission as a ticket (Mark done stamps it and the next one rises), missables before the next point
   of no return, chapters with every step in play order.
-- **Step**: where to go (street-level map crop and the region), what to bring, the approach, tips, reward, trophies,
-  sources. Story outcomes sit under scratch-off foil: rub it with a thumb to see.
+- **Step**: where to go (street-level map crop and the region), what to bring, the approach, tips, a video walkthrough
+  with in-game stills (needs a connection), reward, trophies, sources. Story outcomes sit under scratch-off foil: rub it with a thumb to see.
 - **Map**: the Leonida poster with every step's pin and collectible layers; it flies to whatever you ask it to show.
 - **Checklists**: collectible sets, trophies, gang operations. **Story**: spoiler-safe recaps, the best-ending
   tracker, money, a cheat sheet.

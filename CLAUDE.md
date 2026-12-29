@@ -17,6 +17,9 @@ Mac folder guide one level up (../index.html and its data scripts), which stays 
   of no return, next up), `planner.ts`, `text.ts` (bullets, spoiler runs), `map.ts` (poster math), `money.ts`,
   `progress.ts` (saved shapes and their normalize, backups), `storyArc.ts`; lazy chunks `collectibles.ts`,
   `streetviews.ts` (loaded by `app/lazyData.svelte.ts`).
+- Walkthroughs: `videos.json` maps a step or set id to YouTube videos (`videos.ts`); `Walkthrough.svelte` shows
+  YouTube's own stills and player, nothing copied into the app. Story missions cover the later stills. Tests block
+  YouTube's hosts (`launch` in `test/support/app.js`, a base file changed here).
 - State: `app/progress.svelte.ts`: two `persisted()` documents, progress and preferences, and the changes a tap makes.
   Finishing a chapter's last mission pushes the celebration (`ChapterDoneScreen.svelte`, the `ticketRain.ts` scene).
 - Navigation: `app/navigation.svelte.ts`: the stack's root is a tab (`TabBar.svelte`: Route, Map, Checklists, Story);

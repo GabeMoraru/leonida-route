@@ -11,6 +11,7 @@
   import {toBullets} from '../../model/text.ts';
   import Icon from '../parts/Icon.svelte';
   import Rich from '../parts/Rich.svelte';
+  import Walkthrough from '../parts/Walkthrough.svelte';
   import CollectibleRow from '../parts/lists/CollectibleRow.svelte';
   import SearchField from '../parts/lists/SearchField.svelte';
   import TallyHeader from '../parts/lists/TallyHeader.svelte';
@@ -94,6 +95,8 @@
         {#each tipBullets as bullet, index (index)}<li><Rich text={bullet} ownerId={set.id} /></li>{/each}
       </ul>
     {/if}
+
+    <Walkthrough id={set.id} />
 
     <ul class="group mapCard">
       <li>
