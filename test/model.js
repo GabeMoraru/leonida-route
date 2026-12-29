@@ -4,9 +4,12 @@ import assert from 'node:assert/strict';
 import {readdirSync} from 'node:fs';
 import {STEPS, STEP_BY_ID, STORY_STEPS, CHAPTERS, stepsOfChapter} from '../src/model/guide.ts';
 import {COLLECTIBLES, serialOf} from '../src/model/collectibles.ts';
+import {isPlaceLayerId} from '../src/model/mapLayers.ts';
+import {PLACES, PLACE_GROUPS, PLACE_LAYERS} from '../src/model/places.ts';
 import {SAVINGS_PERKS, parseMoney, savingsTrackFraction} from '../src/model/money.ts';
 import {planSession} from '../src/model/planner.ts';
 import {normalizePreferences, normalizeProgress, readBackup} from '../src/model/progress.ts';
+import {STREET_VIEWS} from '../src/model/streetviews.ts';
 import {
   FIRST_STORY_STEP,
   isAvailable,
@@ -124,6 +127,25 @@ assert.equal(
 const collectibleNamed = (name) => COLLECTIBLES.find((item) => item.name === name);
 assert.equal(serialOf(collectibleNamed('Cocaine Flamingo 01')), '01');
 assert.equal(serialOf(collectibleNamed('Burg Facility 3')), null);
+
+// ---- place layers: every place on a known layer inside the map, ids apart from the collectibles' (found marks share)
+const layerIds = PLACE_LAYERS.map((layer) => layer.id);
+assert.ok(PLACE_LAYERS.every((layer) => isPlaceLayerId(layer.id) && PLACE_GROUPS.some(({id}) => id === layer.group)));
+assert.deepEqual([...new Set(PLACES.map((place) => place.set))].sort(), [...layerIds].sort());
+assert.ok(PLACES.every((place) => place.pos.every((each) => each > 0 && each < 1)));
+const itemIds = [...COLLECTIBLES, ...PLACES].map((item) => item.id);
+assert.equal(new Set(itemIds).size, itemIds.length, 'no id is shared');
+
+// ---- a step that sends you to several places has a map of each one, in their order
+for (const {id, position} of STEPS) {
+  const places = [...(position?.pos ? ['pin'] : []), ...(position?.spots ?? []).map((_, index) => index + 1)];
+  if (places.length < 2) continue;
+  assert.deepEqual(
+    (STREET_VIEWS[id] ?? []).map((view) => view.focus),
+    places,
+    `${id}: a street view per place`,
+  );
+}
 
 // ---- text
 assert.deepEqual(toBullets('Go here → then there → done.'), {ordered: true, items: ['Go here', 'Then there', 'Done']});
