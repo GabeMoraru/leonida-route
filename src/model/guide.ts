@@ -4,6 +4,7 @@ import approachesData from './data/approaches.json' with {type: 'json'};
 import positionsData from './data/positions.json' with {type: 'json'};
 import routeData from './data/route.json' with {type: 'json'};
 import trophiesData from './data/trophies.json' with {type: 'json'};
+import {ROUTE_STEPS} from './routeSteps.ts';
 import {chapterTitle} from './storyArc.ts';
 import type {Approach, CheatCard, ExactPosition, Group, Point, RouteStep, StepType, Trophy, Who} from './types.ts';
 
@@ -41,8 +42,7 @@ const groupOrder = (id: string) => {
 };
 
 /** every step, in play order (stable by group order, then as written) */
-export const STEPS: Step[] = (routeData.route as unknown as RouteStep[])
-  .map((step, written) => ({step, written}))
+export const STEPS: Step[] = ROUTE_STEPS.map((step, written) => ({step, written}))
   .sort((a, b) => groupOrder(a.step.g) - groupOrder(b.step.g) || a.written - b.written)
   .map(({step}, index) => {
     const group = GROUP_BY_ID.get(step.g)!;
