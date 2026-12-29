@@ -147,8 +147,9 @@ documented here, in CLAUDE.md or README, fix the doc in the same change.
   `npm ci` in a fresh one). Open a PR to `main`; never push to `main` directly. Edited files are Prettier-formatted by a
   hook (`.claude/hooks/`); the gate commands run without asking (`.claude/settings.json`).
 - A PR by the repository owner, from this repo and not a draft, merges itself once CI passes (`auto-merge.yml`: merges
-  exactly the commit CI tested, deletes the branch, then runs `deploy.yml`). Keep a PR a draft to hold it. A conflict
-  fails the merge: rebase on `main` and push again.
+  exactly the commit CI tested, deletes the branch, then runs `deploy.yml`). If `main` moved during the CI run, CI
+  first runs again with the new `main`. Keep a PR a draft to hold it. A conflict fails the merge: rebase on `main` and
+  push again.
 - CI (`ci.yml`): `check` builds and uploads the site; `test` runs the jobs of `test/support/groups.js` side by side.
   `deploy.yml` publishes CI's build when `main`'s tree is the one CI built, else builds `main`, to GitHub Pages under
   `/<repository>/` (every URL relative). It also keeps `node_modules` and Chromium caches warm on `main`.
