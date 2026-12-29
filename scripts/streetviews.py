@@ -2,31 +2,34 @@
 
 Makes, for every PLAN step: a positions.json entry (pos = where it starts, spots = other exact places, link) and a
 streetviews.json entry (8:5 crops of the game's own map with pin/spot marks, street names, place labels), plus the crops
-as public/maps/<key>.webp. Same pipeline as the Mac guide's crops one level up (`--verify` checks that):
+as public/maps/<key>.webp. Same pipeline as the Mac guide's crops one level up:
   imagery  GTAVIMap tiles (the game's map, tiled by Jean Ropke) from vice-city.app's PMTiles mirror. (c) Rockstar Games
   streets  gtadb.org (CC BY 4.0) via vice-city.app/assets/leonida-streets.json; place labels: vice-city.app pins
-  render   800x500 CSS px at 1 m/px (wider to fit several spots, up to 1.6 m/px), drawn at 1.5x = 1200x750 by headless
+  render   800x500 CSS px at 1 m/px, one crop per place, drawn at 1.5x = 1200x750 by headless
            Chromium, encoded by `cwebp -q 72 -m 6`
   name     public/maps/<sha1("round(cx)|round(cy)|mpp with 2 decimals")[:10]>.webp, cx/cy = crop centre in world units
 Coordinates: world = GTA Boss marker units (x east, y north); vice-city.app pins map to it by VCA_TO_WORLD; gtadb
 landmarks are vice-city.app units x10; world -> poster by world_to_poster() (route.json calibration frame).
 
 Add a step: put `"<step id>": (start, [(spot, label), ...], start label, link or None)` in PLAN, where start and spot are
-'vca:<pin id>' (vice-city.app/assets/leonida-map.json), 'boss:<GTA Boss map slug>' or 'gtadb:<landmark id>'
-(map.gtadb.org/data/6/landmarks.json); start may be None (spots only). Then:
+'vca:<pin id>' (vice-city.app/assets/leonida-map.json), 'boss:<GTA Boss map slug>', 'gtadb:<landmark id>'
+(map.gtadb.org/data/6/landmarks.json) or 'xy:<x>,<y>' (vice-city.app pin units, read off a walkthrough's pause-map
+screenshot when no map lists the place); start may be None (spots only). Then:
   python3 scripts/streetviews.py --plan     # print the entries, change nothing
   python3 scripts/streetviews.py            # render missing crops, upsert PLAN's entries into the two JSON files
-  python3 scripts/streetviews.py --verify   # JSON and crops match a fresh run; a Mac-guide crop re-renders byte-for-byte
+  python3 scripts/streetviews.py --verify   # JSON and crops match a fresh run; three crops re-render byte-for-byte
 Needs: Python 3.10+ (standard library only), cwebp (brew install webp), and headless Chromium: Google Chrome, or
 Playwright's chrome-headless-shell (npm run test:install; ~/Library/Caches/ms-playwright or /opt/pw-browsers), or set
 STREETVIEWS_CHROME. Downloads are cached in node_modules/.cache/streetviews/ (delete it to refresh the pin data).
+The maps' pins move a little over time, so a run also shifts steps you did not touch (and --verify reports them): keep
+only the lines and crops of the steps you meant to change.
 """
 import glob, gzip, hashlib, json, math, os, pathlib, struct, subprocess, sys, time, urllib.request
 
 APP = pathlib.Path(__file__).resolve().parent.parent
 DATA, MAPS = APP / "src/model/data", APP / "public/maps"
 CACHE = APP / "node_modules/.cache/streetviews"
-CSS_W, CSS_H, DEVICE_SCALE, DEFAULT_MPP, FIT_MAX_MPP, WEBP_QUALITY = 800, 500, 1.5, 1.0, 1.6, 72
+CSS_W, CSS_H, DEVICE_SCALE, DEFAULT_MPP, WEBP_QUALITY = 800, 500, 1.5, 1.0, 72
 TILES_URL = "https://vc-tiles.gss-lang.dev/gtavimap/day.pmtiles"
 USER_AGENT = "Mozilla/5.0 (Leonida Route street views)"
 # vice-city.app pin units -> world, affine fitted on 178 places named the same on GTA Boss (median residual 5.5 units)
@@ -85,7 +88,7 @@ def boss_marker(slug):
     return devalue_unflatten(node["data"])["marker"]
 
 def resolve(reference):
-    """'vca:<id>' | 'gtadb:<id>' | 'boss:<slug>' -> (world xy, the source's own name, page link or None)."""
+    """'vca:<id>' | 'gtadb:<id>' | 'boss:<slug>' | 'xy:<x>,<y>' -> (world xy, the source's own name, page link or None)."""
     kind, key = reference.split(":", 1)
     if kind == "vca":
         pin = VCA_PINS[key]; page = pin.get("pg")
@@ -96,12 +99,22 @@ def resolve(reference):
     if kind == "boss":
         marker = boss_marker(key)
         return tuple(marker["at"]), marker["title"], "https://www.gtaboss.gg/gta-6/map/" + key
+    if kind == "xy":
+        return vca_to_world(*map(float, key.split(","))), None, None
     raise SystemExit(f"streetviews.py: unknown reference {reference!r}")
 
 # ── PLAN: step id -> (start, [(spot, label)], start label, link override (shows every spot of a kind)) ──
 JASON, RUSTY, STARLET, DELIGHTS = "vca:pl266", "vca:pl325", "boss:safehouses-starlet-motel", "vca:g1089608"
 RAUL, DUNK, KENTON = "gtadb:L4656", "boss:fences-dunk", "vca:g1090289"
 CAL, MOSES = ("vca:pl848", "Cal's house"), ("vca:g1090285", "Moses' garage")
+ANTIQUES, PENTHOUSE = "xy:-685,16.5", "vca:bgym015"
+JACK, BAYSIDE = "boss:nightclubs-jack-of-hearts", "boss:safehouses-bayside-apartments-201"
+AUTO_WORLD, TYRONE = "boss:fences-randy", "boss:fences-tyrone"
+SPEEDSHOP, AJAX = "vca:pl2402", "vca:pl1869"
+KOLT_LOOP = [("vca:g1091955", "Brooks Boatworks"), ("vca:g1091959", "June Warehouse"), ("vca:g1091958", "Stash House"), ("vca:g1091957", "La Cascara Motel"),
+             ("vca:g1091956", "Kingpin Bowling")]
+SAN4SAN_LOOP = [("vca:g1091970", "Sound4Sound Studio"), ("vca:g1091968", "La Perle Trap House"), ("vca:g1091972", "Sneaker Trade"),
+                ("vca:g1091969", "JanJak's Garage"), ("vca:g1091971", "Parlor Apartments")]
 PLAN = {
     "prologue": ("vca:blandmark006", [], "Hamlet Correctional Facility", None),
     "ch1-gear-up": ("vca:g1090009", [], "Chuck's Tackle & Shot (Ammu-Nation)", None),
@@ -111,11 +124,10 @@ PLAN = {
     "hey-arnold": ("vca:g1091530", [], "Crastenburg Hotel poolside bar", None),
     "island-dreams": (KENTON, [], "Kenton's beach shop", None),
     "feng-shui": (JASON, [], "Jason's house", None),
-    "homecoming-errands": (None, [("vca:g1090176", "The Siren's Chest")], None, None),
+    "homecoming-errands": (None, [("vca:g1090176", "The Siren's Chest"), ("vca:g1091526", "Manatee's Rest (Andy)")], None, None),
     "coming-home": ("vca:blandmark006", [(RUSTY, "The Rusty Anchor")], "Hamlet Correctional Facility", None),
     "buck-me": ("vca:pl3267", [], "Fleeca, Key Lento", None),
     "balcony-meditation": (JASON, [], "Jason's house", None),
-    "day-release": (RUSTY, [], "The Rusty Anchor", None),
     "ring-the-bell": (RUSTY, [CAL], "The Rusty Anchor", None),
     "clock-out": ("vca:pl761", [], "Key Lento Community Center", None),
     "clear-skies": ("vca:bpublictransport034", [("vca:bpublictransport016", "Southpoint Airfield (swamp airstrip)")], "Sherwin Boatworks seaplane, Southwind", None),
@@ -171,9 +183,91 @@ PLAN = {
     "vcia-takedown": (RAUL, [("boss:airports-vice-city-international-airport", "VCIA")], "Raul's planning room", None),
     "vaults": ("vca:pl1141", [], "Café Orquídea", None),
     "randy-late": ("vca:bvehiclerequest022", [], "Dalton Island Club (SPA SPLENDIDO arch)", None),
+    # xy: starts below are read off the pause maps in PowerPyx's walkthroughs
+    "unwanted-attention": ("xy:-150,-476", [("gtadb:L5248", "Police impound"), ("vca:g1090611", "Pay 'n' Spray, Hamlet")], "Cal, beach north of Key Lento", None),
+    "clean-up-donnie": ("xy:-329.7,-360.2", [("vca:g1090295", "Donnie's trailer")], "Fishing spot, southwest of Hamlet", None),
+    "down-to-earth": ("vca:pl326", [(JASON, "Jason's house (shed)")], "Brian's Marina", None),
+    "lost-drugs": (None, [("vca:ohidden-package-252", "Recreation Area (package in the tree)"), ("vca:pl5225", "Thorpe Adventures")], None, None),
+    "ch1-checklist": (JASON, [], "Jason's house", None),
+    "gone-fishing": (None, [("vca:pl326", "Brian's Marina")], None, None),
+    "dubious-1": ("boss:safehouses-bayside-apartments-201", [(ANTIQUES, "Evelyn Andrews Antiques")], "Bayside Apartments 201 (closet)", None),
+    "dubious-23": (ANTIQUES, [], "Evelyn Andrews Antiques", None),
+    "andy": ("vca:bhiddenpackage221", [], "Andy's house", None),
+    "cooties": ("xy:-62.6,96.7", [], "Music video shoot, Crosstown", None),
+    "gang-starter": (None, KOLT_LOOP + SAN4SAN_LOOP, None, "https://www.gtaboss.gg/gta-6/map?category=illegal-operations"),
+    "shayna": ("vca:blandmark006", [], "Hamlet Correctional Facility", None),
+    "babysitting": ("xy:66.4,36.5", [("vca:bnightclub005", "The Vault"), ("vca:g1090337", "Vice Civic Center")], "Andrés' mansion, Starfish Island", None),
+    "prep-missions": (None, [("vca:bparkinggarage007", "Close Surveillance: parking garage"), (RAUL, "Delivery Method: planning room"),
+                             ("vca:pl1869", "Team Building: Ajax Gym"), ("xy:-329,4.8", "Fully Catered: catering lot")], None, None),
+    "sunset": ("vca:pl16", [("vca:bhiddenpackage030", "Aqua Stadium")], "Y Vice City (front desk)", None),
+    "bird": (PENTHOUSE, [("vca:bhelipad007", "Coast Guard base")], "Penthouse, Pegassi Residences", None),
+    "savage-glory": (PENTHOUSE, [("vca:bhelipad007", "Coast Guard base")], "Penthouse, Pegassi Residences", None),
+    # every place a quest sends you to that a map lists, in the order you go there
+    "wtvc": (JACK, [(BAYSIDE, "Bayside Apartments 201")], "Jack of Hearts", None),
+    "bayside-sweep": (BAYSIDE, [("vca:g1096677", "Del Rio Boulevard Garage")], "Bayside Apartments 201", None),
+    "dealers-choice": (JACK, [(TYRONE, "Tyrone's complex")], "Jack of Hearts", None),
+    "mami": ("vca:g1091405", [("vca:pl5101", "Mia's office, Hamlet")], "Los Bollos, Peacock Bay", None),
+    "heders": (BAYSIDE, [("vca:bstandoutvehicle276", "SCOOP container, Port Vice City")], "Bayside Apartments 201", None),
+    "bumper": ("vca:bbar026", [("vca:g1090622", "Euroform Automotive")], "El Rincon Notorio (Yago)", None),
+    "caught-slipping": (BAYSIDE, [("vca:pl1540", "Big House Storage")], "Bayside Apartments 201", None),
+    "first-impressions": (None, [("boss:banks-fleeca-ocean-beach", "Fleeca, south Ocean Beach"), (BAYSIDE, "Bayside Apartments 201")], None, None),
+    "clonin-keys": ("vca:pl54", [("vca:g1091163", "Granforma Zorrusso"), (AUTO_WORLD, "Leonida Auto World (Randy)")], "Hathaway Apartments", None),
+    "randy": (AUTO_WORLD, [
+        ("vca:bvehiclerequest002", "Pegassi Tempesta"),
+        ("vca:bvehiclerequest006", "Pegassi Vitello"),
+        ("vca:bvehiclerequest004", "Ascot Paragon"),
+        ("vca:bvehiclerequest011", "Pegassi '96 Infernus"),
+        ("vca:bvehiclerequest012", "Invetero Coquette D10"),
+        ("vca:bvehiclerequest01Y", "Granforma Zorrusso"),
+        ("vca:bvehiclerequest013", "Bravado Banshee"),
+        ("vca:bvehiclerequest015", "Piccia Furia"),
+        ("vca:bvehiclerequest016", "Bravado Gauntlet Hellfire"),
+        ("vca:bvehiclerequest019", "Benefactor Dubsta"),
+        ("vca:bvehiclerequest022", "Truffade Thrax"),
+        ("vca:bvehiclerequest02Y", "Declasse Mamba GT"),
+        ("vca:bvehiclerequest020", "Grotti Itali RSX"),
+        ("vca:bvehiclerequest021", "Pfister Growler"),
+        ("vca:bvehiclerequest023", "Buckingham Windsor Drop"),
+        ("vca:bvehiclerequest025", "Buckingham Jubilee"),
+        ("vca:bvehiclerequest026", "Pegassi Toros"),
+        ("vca:bvehiclerequest029", "Ocelot Jugular"),
+        ("vca:bvehiclerequest024", "Gallivanter Baller ST-D"),
+    ], "Leonida Auto World (Randy)", None),
+    "audacity": ("boss:side-missions-the-unknown-stuntman-papa-audacity", [("vca:pl442", "Peacock Bay condos"), ("vca:pl461", "Neo Paloma Apartments (launch party)")], "Papa Audacity's tent", None),
+    "ride-or-die": (JACK, [("vca:g1091222", "Eris flagship store"), ("vca:pl187", "Arena lot"), (SPEEDSHOP, "Stockyard Speedshop")], "Jack of Hearts", None),
+    "security-expert": ("vca:pl1235", [(RAUL, "Raul's planning room")], "Lake Bonner, Waning Sands", None),
+    "company-property": ("vca:pl4719", [("vca:bpublictransport016", "Southpoint Airfield")], "Skeeter's bar", None),
+    "safe-word": (RAUL, [("vca:pl2018", "Gil's mansion")], "Raul's planning room", None),
+    "bricked-up": ("vca:pl193", [(JACK, "Jack of Hearts")], "Venture Apartments", None),
+    "final-flush": (None, [("vca:brandomevent603", "#NOFLUSHERS QR code"), ("vca:brandomevent1Y9", "#NOFLUSHERS QR code"), ("vca:g1090263", "Frank's Waffles"), ("vca:byellowlootboxY36", "Sewage plant, Gloriana Key")], None, None),
+    "retro-portal": ("vca:vtower", [
+        ("vca:v01", "Substation L, Downtown"),
+        ("vca:v02", "Substation IF, Balsero"),
+        ("vca:v03", "Substation EI, Key Lento"),
+        ("vca:v04", "Substation S, Vice Beach"),
+        ("vca:v05", "Substation P, North Vice City"),
+        ("vca:v06", "Substation A, Port Gellhorn"),
+        ("vca:v07", "Substation SS, Hamlet"),
+        ("vca:v08", "Substation IN, Gloriana Key"),
+        ("vca:v09", "Substation G, Hamlet"),
+        ("vca:v10", "Substation ME, Port Gellhorn"),
+        ("vca:v11", "Substation B, Hamlet"),
+        ("vca:v12", "Substation Y, Breakwater Quarry"),
+        ("vca:vreactor", "Reactor 2, Turtle Head"),
+    ], "Badger R&D radio tower", None),
+    "sinfrontera": ("gtadb:L3211", [], "Sinfrontera National Bank", None),
+    "cartel-heist": (RAUL, [("gtadb:L3211", "Sinfrontera National Bank")], "Raul's planning room", None),
+    "kenton": (KENTON, [("vca:g1098975", "Ética Laxa wreck"), ("vca:g1098976", "de la Noche wreck"), ("vca:g1098978", "Lujuriosa wreck"), ("vca:g1098977", "Cinco Torres wreck"),
+                        ("vca:g1098979", "Santa Sierra wreck"), ("vca:g1098980", "del Ocio wreck"), ("vca:g1098981", "Belpoint Strait wreck")], "Kenton's shop", None),
+    "heavy-lifting": ("vca:pl1540", [(AJAX, "Ajax Gym"), ("vca:pl240", "Grand Majestic Aparthotel")], "Big House Storage", None),
+    "making-gainz": (RAUL, [(AJAX, "Ajax Gym")], "Raul's planning room", None),
+    "watch-it": ("vca:pl5238", [("vca:pl4838", "Nola, Ocean Beach"), ("vca:g1096694", "Doight d'Or hotel (VYB)")], "Caliber Watches & Jewelry", None),
+    "dirty-work": ("vca:pl3057", [("vca:beasteregg036", "Dante Fresh's mansion")], "Velvet Palm Executive Motel", None),
+    "protective-custody": ("vca:pl1652", [("vca:pl486", "Panos Plaza")], "Abe's office (Lucretia Law Group)", None),
+    "end-of-road": ("vca:strailer2005", [(PENTHOUSE, "Penthouse, Pegassi Residences"), CAL], "Brian's Hangar", None),
+    "day-release": (RUSTY, [("vca:beasteregg29Y", "Mattia's yacht")], "The Rusty Anchor", None),
+    "hyde": ("vca:brandomevent047", [("vca:brandomevent202", "Hyde Island, east shore")], "Hyde Island", None),
 }
-# A Mac-guide entry (made by the original generator) that --verify re-derives to prove the pipeline is unchanged.
-LEGACY_CHECK = ("wtvc", "boss:nightclubs-jack-of-hearts", [("boss:safehouses-bayside-apartments-201", "Bayside Apartments 201")], "Jack of Hearts")
 
 # ── overlays ──
 LABEL_KINDS = {"place", "landmark", "gov", "leisure", "hotel", "store", "bar", "nightclub", "hospital", "police", "fire", "metro", "transport", "bank", "bigbank",
@@ -249,12 +343,8 @@ def view_for(cx, cy, mpp, focus, points, excluded_names):
     return key, (cx, cy, mpp), view
 
 def views_for(start_xy, spots_xy, excluded_names):
-    """One crop when every point fits at FIT_MAX_MPP or closer, else one crop per point."""
+    """One crop per place, centred on it; the others that fall inside it are marked too."""
     points = ([("pin", start_xy)] if start_xy else []) + [(i + 1, xy) for i, xy in enumerate(spots_xy)]
-    xs, ys = [p[1][0] for p in points], [p[1][1] for p in points]
-    fit_mpp = max((max(xs) - min(xs)) / (CSS_W * 0.8), (max(ys) - min(ys)) / (CSS_H * 0.8), DEFAULT_MPP)
-    if fit_mpp <= FIT_MAX_MPP:
-        return [view_for((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2, round(fit_mpp, 2), points[0][0], points, excluded_names)]
     return [view_for(xy[0], xy[1], DEFAULT_MPP, kind, points, excluded_names) for kind, xy in points]
 
 def build(start, spots, start_label, link):
@@ -262,10 +352,10 @@ def build(start, spots, start_label, link):
     entry, names, links, spots_xy = {}, set(filter(None, [start_label])), [], []
     start_xy = None
     if start:
-        start_xy, name, start_link = resolve(start); names.add(name); links.append(start_link)
+        start_xy, name, start_link = resolve(start); names |= {name} - {None}; links.append(start_link)
         entry["pos"], entry["label"] = world_to_poster(*start_xy), start_label
     for reference, label in spots:
-        xy, name, spot_link = resolve(reference); names |= {name, label}; links.append(spot_link); spots_xy.append(xy)
+        xy, name, spot_link = resolve(reference); names |= {name, label} - {None}; links.append(spot_link); spots_xy.append(xy)
         entry.setdefault("spots", []).append(world_to_poster(*xy) + [label])
     if link or links[0]: entry["link"] = link or links[0]
     if link: entry["linkAll"] = True
@@ -423,13 +513,7 @@ def main():
             if saved_positions.get(step_id) != plain_numbers(positions[step_id]): problems.append(f"positions.json {step_id} differs from a fresh run")
             if saved_views.get(step_id) != plain_numbers(street_views[step_id]): problems.append(f"streetviews.json {step_id} differs from a fresh run")
         problems += [f"missing public/maps/{key}.webp" for key in crops if not (MAPS / f"{key}.webp").exists()]
-        # the Mac guide's generator made wtvc's crop: same key, marks and streets, and a byte-identical re-render
-        legacy_id, start, spots, label = LEGACY_CHECK
-        _, legacy_views = build(start, spots, label, None)
-        legacy_key, legacy_crop, legacy_view = legacy_views[0]
-        saved = saved_views[legacy_id][0]
-        if [legacy_view[k] for k in ("img", "marks", "streets")] != [saved[k] for k in ("img", "marks", "streets")]: problems.append(f"{legacy_id}: overlays no longer match the Mac guide's")
-        sample = {legacy_key: legacy_crop, **dict(list(crops.items())[:2])}
+        sample = dict(list(crops.items())[:3])
         check_dir = CACHE / "verify"; check_dir.mkdir(parents=True, exist_ok=True)
         for old in check_dir.glob("*.webp"): old.unlink()
         render(sample, check_dir)

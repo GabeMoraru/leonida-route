@@ -59,6 +59,12 @@ export function showScene(name) {
       T.mapMemory.camera = T.cameraFor([[0.62, 0.52]], innerWidth, innerHeight, 3);
       navigator.resetTo(tab('map'));
       break;
+    case 'mapPlaces':
+      // the same view with a place layer on
+      T.mapMemory.camera = T.cameraFor([[0.62, 0.52]], innerWidth, innerHeight, 3);
+      preferencesDocument.value.mapCollectibleSets = ['places-hospitals'];
+      navigator.resetTo(tab('map'));
+      break;
     case 'lists':
       navigator.resetTo(tab('lists'));
       break;
@@ -148,6 +154,7 @@ export const SCENES = [
   'chapter',
   'step',
   'map',
+  'mapPlaces',
   'lists',
   'set',
   'trophies',

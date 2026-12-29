@@ -1,5 +1,7 @@
-<!-- A collectible's ticket on the map: its set, name, region and note; Found and the set's page. -->
+<!-- A collectible's or a place's ticket on the map: its set, name, region and note; Found, and a collectible's set page
+     (a place no one picks up has neither). -->
 <script lang="ts">
+  import {lazyData} from '../../../app/lazyData.svelte.ts';
   import {navigator} from '../../../app/navigation.svelte.ts';
   import {progressDocument, toggleFound} from '../../../app/progress.svelte.ts';
   import {pulse} from '../../../kit/transitions.ts';
@@ -9,7 +11,11 @@
   import Rich from '../Rich.svelte';
   import MapDrawer from './MapDrawer.svelte';
 
-  let {item, setLabel, onclose}: {item: Collectible; setLabel: string; onclose: () => void} = $props();
+  let {item, onclose}: {item: Collectible; onclose: () => void} = $props();
+  const placeLayer = $derived(lazyData.places?.PLACE_LAYERS.find((layer) => layer.id === item.set));
+  const setLabel = $derived(
+    (placeLayer ?? lazyData.collectibles?.COLLECTIBLE_SETS.find((set) => set.id === item.set))?.label ?? '',
+  );
   const found = $derived(!!progressDocument.value.found[item.id]);
   const notes = $derived(toBullets(item.note).items.slice(0, 3));
 </script>
@@ -17,25 +23,30 @@
 <MapDrawer swapKey={item.id} id="mapCollectibleCard" ink="var(--foil-mid)" heading={setLabel} {onclose}>
   <h2 class="title">{item.name}</h2>
   {#if item.region}<p class="region"><Icon name="pin" />{item.region}</p>{/if}
+  {#if item.unv}<p class="region"><span class="tag">Unverified</span>On one community map only</p>{/if}
   {#if notes.length}
     <ul class="bullets">
       {#each notes as note, index (index)}<li><Rich text={note} ownerId={item.set} /></li>{/each}
     </ul>
   {/if}
-  <div class="actions">
-    <button
-      class={['button', found && 'isFound']}
-      id="mapToggleFound"
-      aria-pressed={found}
-      onclick={() => toggleFound(item.id)}
-      {@attach pulse(found)}
-    >
-      <Icon name="check" />{found ? 'Found' : 'Mark found'}
-    </button>
-    <button class="button" id="mapOpenSet" onclick={() => navigator.push({screen: 'set', setId: item.set})}>
-      Set<Icon name="chevron" />
-    </button>
-  </div>
+  {#if !placeLayer || placeLayer.once}
+    <div class="actions">
+      <button
+        class={['button', found && 'isFound']}
+        id="mapToggleFound"
+        aria-pressed={found}
+        onclick={() => toggleFound(item.id)}
+        {@attach pulse(found)}
+      >
+        <Icon name="check" />{found ? 'Found' : 'Mark found'}
+      </button>
+      {#if !placeLayer}
+        <button class="button" id="mapOpenSet" onclick={() => navigator.push({screen: 'set', setId: item.set})}>
+          Set<Icon name="chevron" />
+        </button>
+      {/if}
+    </div>
+  {/if}
 </MapDrawer>
 
 <style>
