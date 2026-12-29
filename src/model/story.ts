@@ -87,6 +87,9 @@ export function closesSoon(progress: StoryProgress, step: Step) {
 export const storyStepsUntil = (progress: StoryProgress, target: Step) =>
   STORY_STEPS.filter((step) => step.index >= storyStepOf(progress).index && step.index < target.index).length;
 
+/** this few story missions before a deadline, its warning turns loud */
+export const DEADLINE_IS_CLOSE_AT = 3;
+
 /** playable right now (approximately): the current mission, side content the story has reached, any-time groups */
 export function isAvailable(progress: StoryProgress, step: Step) {
   if (isDone(progress, step) || isClosed(progress, step)) return false;
