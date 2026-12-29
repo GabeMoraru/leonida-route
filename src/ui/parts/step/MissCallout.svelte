@@ -1,95 +1,61 @@
-<!-- What becomes missable and when, in coral: the most important thing on a step after its title. The state line says
-     where the player stands (done, past it, grab it now, or which mission closes it and how far away that is). -->
+<!-- What becomes missable and when, in coral: the most important thing on a step after its ticket, loud only once the
+     deadline is close (a few story missions away, or a timed one playable now). The state line says where the player stands (done, past it, grab it now, or which mission closes it and how far away that is). -->
 <script lang="ts">
   import {openStep} from '../../../app/navigation.svelte.ts';
   import {progressDocument} from '../../../app/progress.svelte.ts';
   import {isTimed, shortTitle, type Step} from '../../../model/guide.ts';
   import {rise} from '../../../kit/transitions.ts';
-  import {missStateOf} from '../../../model/story.ts';
+  import {DEADLINE_IS_CLOSE_AT, isAvailable, missStateOf, storyStepsUntil} from '../../../model/story.ts';
   import {maskSpoilers} from '../../../model/text.ts';
   import Icon from '../Icon.svelte';
   import Rich from '../Rich.svelte';
+  import WarningStub from './WarningStub.svelte';
 
   let {step}: {step: Step} = $props();
   const miss = $derived(missStateOf(progressDocument.value, step));
-  const urgent = $derived(miss?.kind === 'closes' && miss.soon);
+  const loud = $derived(
+    (miss?.kind === 'this-mission' && storyStepsUntil(progressDocument.value, step) <= DEADLINE_IS_CLOSE_AT) ||
+      (miss?.kind === 'closes' &&
+        (miss.storyStepsAway <= DEADLINE_IS_CLOSE_AT || (isTimed(step) && isAvailable(progressDocument.value, step)))),
+  );
 </script>
 
 {#if miss && step.miss}
-  <aside class={['missCallout', miss.kind, urgent && 'urgent']} aria-label="Missable">
-    <p class="heading">
-      <Icon name={isTimed(step) ? 'clock' : 'warning'} />
-      {isTimed(step) ? 'Timed · missable' : 'Missable'}
-      {#if urgent}<span class="soon">Before the next point of no return</span>{/if}
-    </p>
-    <p class="text"><Rich text={step.miss} ownerId={step.id} /></p>
-    {#if miss.kind === 'done'}
-      <p in:rise={{y: 6}} class="state"><Icon name="check" />Done: nothing to worry about.</p>
-    {:else if miss.kind === 'missed'}
-      <p in:rise={{y: 6}} class="state">
-        You're past {maskSpoilers(shortTitle(miss.closer), miss.closer.id)}: this has probably closed.
-      </p>
-    {:else if miss.kind === 'this-mission'}
-      <p in:rise={{y: 6}} class="state strong">Grab it during this mission.</p>
-    {:else if miss.kind === 'closes'}
-      <button in:rise={{y: 6}} class="closer" onclick={() => openStep(miss.closer.id)}>
-        <span class="closerTitle">Closes at {maskSpoilers(shortTitle(miss.closer), miss.closer.id)}</span>
-        <span class="distance serial">
-          {miss.storyStepsAway
-            ? `${miss.storyStepsAway} story mission${miss.storyStepsAway > 1 ? 's' : ''} away`
-            : "that's your current mission"}
-        </span>
-        <Icon name="chevron" />
-      </button>
-    {/if}
-  </aside>
+  <div class="missCallout">
+    <WarningStub
+      label={isTimed(step) ? 'Timed · missable' : 'Missable'}
+      icon={isTimed(step) ? 'clock' : 'warning'}
+      note={miss.kind === 'closes' && miss.soon ? 'Before the next point of no return' : undefined}
+      ink={miss.kind === 'done' ? 'safe' : miss.kind === 'missed' ? 'gone' : 'missable'}
+      {loud}
+    >
+      <p class="text"><Rich text={step.miss} ownerId={step.id} /></p>
+      {#if miss.kind === 'done'}
+        <p in:rise={{y: 6}} class="state"><Icon name="check" />Done: nothing to worry about.</p>
+      {:else if miss.kind === 'missed'}
+        <p in:rise={{y: 6}} class="state">
+          You're past {maskSpoilers(shortTitle(miss.closer), miss.closer.id)}: this has probably closed.
+        </p>
+      {:else if miss.kind === 'this-mission'}
+        <p in:rise={{y: 6}} class="state strong">Grab it during this mission.</p>
+      {:else if miss.kind === 'closes'}
+        <button in:rise={{y: 6}} class="closer" onclick={() => openStep(miss.closer.id)}>
+          <span class="closerTitle">Closes at {maskSpoilers(shortTitle(miss.closer), miss.closer.id)}</span>
+          <span class="distance serial">
+            {miss.storyStepsAway
+              ? `${miss.storyStepsAway} story mission${miss.storyStepsAway > 1 ? 's' : ''} away`
+              : "that's your current mission"}
+          </span>
+          <Icon name="chevron" />
+        </button>
+      {/if}
+    </WarningStub>
+  </div>
 {/if}
 
 <style>
   .missCallout {
-    --callout-ink: var(--color-missable);
     margin-top: var(--space-4);
-    padding: var(--space-3) var(--space-4) var(--space-4);
-    border-radius: var(--radius-large);
-    background: color-mix(in srgb, var(--callout-ink) 11%, var(--color-surface));
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--callout-ink) 55%, transparent);
-    transition:
-      background-color var(--duration-base) var(--ease-out),
-      box-shadow var(--duration-base) var(--ease-out);
-  }
-  .missCallout.urgent {
-    background: color-mix(in srgb, var(--callout-ink) 20%, var(--color-surface));
-    box-shadow: inset 0 0 0 2px var(--callout-ink);
-  }
-  .missCallout.done {
-    --callout-ink: var(--color-success);
-  }
-  .missCallout.missed {
-    --callout-ink: var(--color-text-faint);
-  }
-  .heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin: 0 0 var(--space-2);
-    font: var(--font-serial);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--callout-ink);
-  }
-  .missed .heading {
-    color: var(--color-text-muted);
-  }
-  .heading :global(svg) {
-    width: 18px;
-    height: 18px;
-  }
-  .soon {
-    margin-left: auto;
-    font: var(--font-caption);
-    letter-spacing: 0;
-    text-transform: none;
   }
   .text {
     margin: 0;
@@ -107,7 +73,7 @@
   }
   .state.strong {
     font-weight: 650;
-    color: var(--callout-ink);
+    color: var(--warning-ink);
   }
   .state :global(svg) {
     width: 16px;
@@ -132,12 +98,6 @@
   .closer:active {
     background: color-mix(in srgb, var(--color-background) 70%, transparent);
   }
-  .closesAt {
-    font: var(--font-caption);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-  }
   .closerTitle {
     grid-column: 1;
     font: var(--font-headline);
@@ -147,7 +107,7 @@
     grid-column: 1;
     margin-top: 2px;
     font-size: var(--font-size-footnote);
-    color: var(--callout-ink);
+    color: var(--warning-ink);
   }
   .closer :global(svg) {
     grid-column: 2;

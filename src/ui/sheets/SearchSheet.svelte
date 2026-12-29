@@ -1,5 +1,6 @@
-<!-- Search every step, with the one filter menu folded under its button. Results are StepRows grouped by chapter; with
-     nothing typed and no filter on, the current chapter's open steps. -->
+<!-- Search every step, with the one filter menu folded under its button. Results are StepRows grouped by chapter, a page
+     of them at a time (drawing every match stalled the first letter); with nothing typed and no filter on, the current
+     chapter's open steps. -->
 <script lang="ts">
   import {currentStoryStep, preferencesDocument, progressDocument} from '../../app/progress.svelte.ts';
   import type {SheetProps} from '../../kit/sheets.svelte.ts';
@@ -19,6 +20,11 @@
   const filterCount = $derived(activeFilterCount(preferences));
   const searching = $derived(query.trim() !== '' || filterCount > 0);
 
+  /** a tap on a filter (or the Filter button, which pushes the list down) redraws the list rising in; typing only
+      updates it */
+  const filterSignature = $derived(
+    JSON.stringify([preferences.types, preferences.who, preferences.hideDone, preferences.onlyMissables]),
+  );
   const currentChapter = $derived(chapterOfGroup(currentStoryStep().g));
   const results = $derived(
     searching
@@ -27,25 +33,33 @@
           (step) => !isDone(progressDocument.value, step) && !isClosed(progressDocument.value, step),
         ),
   );
-  const resultsByChapter = $derived(
-    CHAPTERS.map((chapter) => ({chapter, steps: results.filter((step) => chapter.groups.includes(step.group))})).filter(
-      (section) => section.steps.length,
-    ),
-  );
-  /** a tap on a filter (or the Filter button, which pushes the list down) redraws the list rising in; typing only
-      updates it */
-  const filterSignature = $derived(
-    JSON.stringify([
-      preferences.types,
-      preferences.who,
-      preferences.hideDone,
-      preferences.onlyMissables,
-      searching,
-      filtersOpen,
-    ]),
-  );
+  const ROWS_PER_PAGE = 40;
+  /** what the list answers: another query or filter starts again from its first page */
+  const listSignature = $derived(query.trim() + filterSignature);
+  let paged = $state({signature: '', pages: 1});
+  const rowsShown = $derived(ROWS_PER_PAGE * (paged.signature === listSignature ? paged.pages : 1));
+  const resultsByChapter = $derived.by(() => {
+    const firstRows = new Set(results.slice(0, rowsShown));
+    return CHAPTERS.map((chapter) => {
+      const steps = results.filter((step) => chapter.groups.includes(step.group));
+      return {chapter, total: steps.length, steps: steps.filter((step) => firstRows.has(step))};
+    }).filter((section) => section.steps.length);
+  });
+  const routeFinished = $derived(STEPS.every((step) => isDone(progressDocument.value, step)));
 
+  let searchField: HTMLInputElement;
+  let filterButton: HTMLButtonElement;
   const focusOnOpen = (input: HTMLInputElement) => input.focus({preventScroll: true});
+  function toggleFilters() {
+    filtersOpen = !filtersOpen;
+    // the keyboard would cover the filters
+    if (filtersOpen) searchField.blur();
+  }
+  function showResults() {
+    toggleFilters();
+    filterButton.focus({preventScroll: true});
+    filterButton.closest('.search')!.scrollIntoView({block: 'start'});
+  }
 </script>
 
 <div class="search">
@@ -60,8 +74,9 @@
         enterkeyhint="search"
         autocomplete="off"
         spellcheck="false"
-        placeholder="Mission, place, code…"
+        placeholder="Mission or place"
         bind:value={query}
+        bind:this={searchField}
         {@attach focusOnOpen}
       />
     </label>
@@ -70,7 +85,8 @@
       id="toggleFilters"
       aria-expanded={filtersOpen}
       aria-controls="filterPanel"
-      onclick={() => (filtersOpen = !filtersOpen)}
+      bind:this={filterButton}
+      onclick={toggleFilters}
     >
       <Icon name="filter" />Filter
       {#if filterCount}<span class="badge serial" in:popIn out:popOut {@attach pulse(filterCount)}>
@@ -80,23 +96,19 @@
   </div>
 
   {#if filtersOpen}
-    <div transition:fold><FilterPanel /></div>
+    <div transition:fold><FilterPanel resultCount={results.length} onshow={showResults} /></div>
   {/if}
 
-  {#key filterSignature}
+  <!-- outside the list, which is redrawn: a live region speaks only while it stays in the page -->
+  <p class="summary" role="status" {@attach pulse(filterSignature)}>
+    {#if searching}{results.length} of {STEPS.length} steps{:else if results.length}Still open in this chapter{/if}
+  </p>
+  {#key filterSignature + filtersOpen}
     <div class="results" in:rise={{y: 10, duration: 260}}>
-      {#if searching}
-        <h3 class="sectionLabel" aria-live="polite">
-          Results<span class="count" {@attach pulse(results.length)}>{results.length} of {STEPS.length}</span>
-        </h3>
-      {:else}
-        <p class="hint">Search titles, places, tips, rewards and codes. Still open in this chapter:</p>
-      {/if}
-
-      {#each resultsByChapter as { chapter, steps } (chapter.key)}
+      {#each resultsByChapter as { chapter, steps, total } (chapter.key)}
         <section transition:fold>
           <h3 class="sectionLabel">
-            {chapter.title}<span class="count" {@attach pulse(steps.length)}>{steps.length}</span>
+            {chapter.title}<span class="count" {@attach pulse(total)}>{total}</span>
           </h3>
           <SheetStepList {steps} {close} />
         </section>
@@ -117,11 +129,22 @@
                 </button>
               </p>
             {/if}
+          {:else if routeFinished}
+            <p><strong>Every step is done.</strong> Type a mission or a place to look one up.</p>
           {:else}
             <p>Nothing open in {currentChapter.title}. Try a mission name, a place like Ocean Beach, or a code.</p>
           {/if}
         </div>
       {/each}
+      {#if results.length > rowsShown}
+        <button
+          class="button more"
+          id="showMoreResults"
+          onclick={() => (paged = {signature: listSignature, pages: rowsShown / ROWS_PER_PAGE + 1})}
+        >
+          Show {Math.min(ROWS_PER_PAGE, results.length - rowsShown)} more
+        </button>
+      {/if}
     </div>
   {/key}
 </div>
@@ -202,10 +225,19 @@
     background: var(--color-accent);
     box-shadow: 0 0 0 2px var(--color-surface);
   }
-  .results :global(.sectionLabel:first-child) {
+  .summary {
+    width: fit-content;
+    margin: var(--space-2) 0 0;
+    font: var(--font-footnote);
+    color: var(--color-text-muted);
+  }
+  .results :global(section:first-child .sectionLabel) {
+    margin-top: var(--space-3);
+  }
+  .more {
+    width: 100%;
     margin-top: var(--space-4);
   }
-  .hint,
   .empty {
     margin: var(--space-4) 0 0;
     font: var(--font-callout);

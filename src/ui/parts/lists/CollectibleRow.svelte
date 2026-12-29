@@ -1,5 +1,5 @@
-<!-- One collectible: a found check, then its name (tap to open: note bullets and "Show on map"). Fixed furniture:
-     check | name | chevron; a found row rests in muted print. Text inside the open button is spoiler-masked (a Foil is
+<!-- One collectible. Fixed furniture: check | name | map button; a found row rests in muted print. With a note or a
+     street view the name opens them (a chevron says so); with neither ("No. 01") the whole row is the map button. Text inside the open button is spoiler-masked (a Foil is
      a button and can't nest); the opened note uses Rich. -->
 <script lang="ts">
   import {showCollectibleOnMap} from '../../../app/navigation.svelte.ts';
@@ -17,9 +17,17 @@
   const streetView = $derived(item.view ? lazyData.streetViews?.STREET_VIEWS[item.view]?.[0] : undefined);
   const found = $derived(!!progressDocument.value.found[item.id]);
   const noteBullets = $derived(toBullets(item.note));
+  const opens = $derived(noteBullets.items.length > 0 || !!item.view);
+  const label = $derived(maskSpoilers(item.name, item.set));
   // rows exist only once the collectibles chunk has loaded
   const serial = $derived(lazyData.collectibles?.serialOf(item) ?? null);
 </script>
+
+{#snippet name()}
+  <span class="name">
+    {#if serial}<span class="serial">No. {serial}</span>{:else}{label}{/if}
+  </span>
+{/snippet}
 
 <div class={['collectible', found && 'found', expanded && 'expanded']} data-collectible={item.id}>
   <div class="line">
@@ -31,15 +39,25 @@
     >
       <span class="box" {@attach pulse(found)}><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
     </button>
-    <button class="open" aria-expanded={expanded} onclick={ontoggleexpanded}>
-      <span class="name">
-        {#if serial}<span class="serial">No. {serial}</span>{:else}{maskSpoilers(item.name, item.set)}{/if}
-      </span>
-      {#if item.note && !expanded}<span class="preview">{maskSpoilers(item.note, item.set)}</span>{/if}
-    </button>
-    <span class="chevron" aria-hidden="true"><Icon name="chevronDown" /></span>
+    {#if opens}
+      <button class="open" aria-expanded={expanded} onclick={ontoggleexpanded}>
+        <span class="words">
+          {@render name()}
+          {#if item.note && !expanded}<span class="preview">{maskSpoilers(item.note, item.set)}</span>{/if}
+        </span>
+        <span class="chevron" aria-hidden="true"><Icon name="chevronDown" /></span>
+      </button>
+      <button class="toMap" aria-label="Show {label} on the map" onclick={() => showCollectibleOnMap(item.id)}>
+        <Icon name="pin" />
+      </button>
+    {:else}
+      <button class="open" aria-label="Show {label} on the map" onclick={() => showCollectibleOnMap(item.id)}>
+        <span class="words">{@render name()}</span>
+        <span class="toMap" aria-hidden="true"><Icon name="pin" /></span>
+      </button>
+    {/if}
   </div>
-  {#if expanded}
+  {#if opens && expanded}
     <div class="more" transition:fold>
       {#if noteBullets.items.length}
         <svelte:element this={noteBullets.ordered ? 'ol' : 'ul'} class="bullets">
@@ -53,9 +71,6 @@
           <div class="viewSkeleton" aria-hidden="true" {@attach () => void loadStreetViews()}></div>
         {/if}
       {/if}
-      <button class="button showOnMap" onclick={() => showCollectibleOnMap(item.id)}>
-        <Icon name="pin" />Show on map
-      </button>
     </div>
   {/if}
 </div>
@@ -81,14 +96,20 @@
   .open {
     flex: 1;
     min-width: 0;
-    min-height: 52px;
-    display: grid;
-    align-content: center;
-    gap: 2px;
-    padding: var(--space-2) 0;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    padding: 0;
     border: 0;
     background: transparent;
     text-align: left;
+  }
+  .words {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+    padding: var(--space-2) 0;
   }
   .name {
     font: var(--font-headline);
@@ -108,7 +129,8 @@
   .chevron {
     display: grid;
     place-items: center;
-    width: 40px;
+    flex: none;
+    width: 32px;
     color: var(--color-text-faint);
     transition: rotate var(--duration-base) var(--ease-out);
   }
@@ -124,15 +146,24 @@
     gap: var(--space-3);
     padding: 0 var(--space-4) var(--space-4) calc(var(--tap-min) + var(--space-1));
   }
-  .showOnMap {
-    justify-self: start;
-    min-height: var(--tap-min);
-    padding: 0 var(--space-4);
-    font: var(--font-callout);
-    font-weight: 600;
+  .toMap {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-small);
+    color: var(--color-text-muted);
+    background: transparent;
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  button.toMap:active {
     background: var(--color-surface-pressed);
   }
-  .showOnMap :global(svg) {
-    color: var(--color-accent);
+  .toMap :global(svg) {
+    width: 20px;
+    height: 20px;
   }
 </style>

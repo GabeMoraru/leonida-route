@@ -122,6 +122,39 @@ export function showScene(name) {
       T.storySection.section = name.slice('story'.length).toLowerCase() || 'story';
       break;
     }
+    case 'storyEndingScratched':
+      // one ending scratched off: the others stay covered, and it can be covered again
+      navigator.resetTo(tab('story'));
+      T.storySection.section = 'ending';
+      T.reveal(T.lineSpoilerKey('endings', T.toBullets(T.ENDINGS.spoiler).items[1]));
+      return new Promise((resolve) => {
+        const whenShown = () => {
+          const heading = document.querySelector('[data-cover]');
+          if (!heading) return requestAnimationFrame(whenShown);
+          heading.scrollIntoView({block: 'center'});
+          resolve(name);
+        };
+        whenShown();
+      });
+    case 'searchFilters':
+      navigator.resetTo(tab('route'));
+      void T.openSearch();
+      return new Promise((resolve) => {
+        const whenShown = (selector, then) => {
+          const element = document.querySelector(selector);
+          if (element) then(element);
+          else requestAnimationFrame(() => whenShown(selector, then));
+        };
+        whenShown('#toggleFilters', (button) => {
+          button.click();
+          whenShown('#showResults', () => resolve(name));
+        });
+      });
+    case 'plannerFinished':
+      progressDocument.value = normalizeProgress({done: Object.fromEntries(T.STEPS.map((step) => [step.id, 1]))});
+      navigator.resetTo(tab('route'));
+      void T.openPlanner();
+      break;
     case 'storyPicker':
       navigator.resetTo(tab('route'));
       void T.openStoryPicker();
@@ -150,6 +183,28 @@ export function showScene(name) {
       navigator.resetTo(tab('route'));
       void T.openMissables();
       break;
+    case 'listsStarted':
+      // a set finished, one under way, the rest untouched
+      navigator.resetTo(tab('lists'));
+      return T.loadCollectibles().then(({COLLECTIBLES}) => {
+        const found = COLLECTIBLES.filter((item) => item.set === 'underwater' || item.id === 'flamingo-001');
+        progressDocument.value.found = Object.fromEntries(found.map((item) => [item.id, true]));
+        return name;
+      });
+    case 'trophyOpen': {
+      // the trophy with the most steps unfolded: its tip, the first steps, and how many more
+      navigator.resetTo(tab('lists'), {screen: 'trophies'});
+      const longest = T.TROPHIES.toSorted((a, b) => b.steps.length - a.steps.length)[0];
+      return new Promise((resolve) => {
+        const whenShown = () => {
+          const opener = document.querySelector(`[data-trophy="${longest.id}"] [aria-expanded=false]`);
+          if (!opener) return requestAnimationFrame(whenShown);
+          opener.click();
+          resolve(name);
+        };
+        whenShown();
+      });
+    }
     default:
       throw new Error('unknown scene ' + name);
   }
@@ -189,4 +244,9 @@ export const SCENES = [
   'search',
   'planner',
   'missables',
+  'storyEndingScratched',
+  'searchFilters',
+  'plannerFinished',
+  'listsStarted',
+  'trophyOpen',
 ];

@@ -127,16 +127,8 @@ export function pointOf(step: Step): Point | null {
   const spot = step.position?.spots?.[0];
   return step.position?.pos ?? areaPointOf(step) ?? (spot ? [spot[0], spot[1]] : null);
 }
-/** "THE CARTEL HEIST: go for Perfect" → "THE CARTEL HEIST" */
-export function shortTitle(step: RouteStep) {
-  const title = step.t.replace(/:.*$/, '');
-  // a title shouted in capitals in the data reads as body copy in title case; the display face adds emphasis itself
-  return title === title.toUpperCase()
-    ? title
-        .toLowerCase()
-        .replace(/(^|[\s(-])([a-z])/g, (_, before: string, letter: string) => before + letter.toUpperCase())
-    : title;
-}
+/** "The Cartel Heist: go for Perfect" → "The Cartel Heist" */
+export const shortTitle = (step: RouteStep) => step.t.replace(/:.*$/, '');
 export const isTimed = (step: RouteStep) => /^TIMED/.test(step.miss ?? '');
 /** does someone playing as `who` see this step? (Jason sees J, JL and either) */
 export const playableBy = (step: RouteStep, who: 'all' | 'J' | 'L') =>

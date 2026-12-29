@@ -1,20 +1,57 @@
 <!-- In-game stills of a step or collectible set and the YouTube walkthrough they come from. The first still plays it
-     from the start; each later one from its own moment. A story mission's later stills stay covered until tapped
-     (`coverLaterStills`), remembered like scratched foil. Stills and player need a connection; the rest stays put. -->
+     from the start; each later one from its own moment. A story mission's later stills wait under foil to rub off
+     (`coverLaterStills`), remembered like any scratched foil. Stills and player need a connection: a still that can't
+     load leaves a printed plate, which still plays. -->
 <script lang="ts">
   import {isRevealed, reveal} from '../../app/progress.svelte.ts';
+  import {haptic} from '../../kit/haptics.ts';
+  import {reducedMotion} from '../../kit/motion.ts';
   import {rise} from '../../kit/transitions.ts';
   import {addReloadGuard} from '../../kit/update.ts';
   import {clockTime, secondsAtStill, stillUrl, videosFor, type WalkthroughVideo} from '../../model/videos.ts';
   import Icon from './Icon.svelte';
+  import {createFoilScratch} from './foilScratch.ts';
 
   let {id, coverLaterStills = false}: {id: string; coverLaterStills?: boolean} = $props();
   const videos = $derived(videosFor(id));
-  const coverKey = $derived(id + ':stills');
-  const covered = $derived(coverLaterStills && !isRevealed(coverKey));
+  // each video under its own foil: a step of several missions never shows the next one's scenes (`id:stills` is an
+  // older save's key for them all)
+  const coverKeyOf = (video: WalkthroughVideo) => `${id}:stills:${video.id}`;
+  const isCovered = (video: WalkthroughVideo) =>
+    coverLaterStills && !isRevealed(id + ':stills') && !isRevealed(coverKeyOf(video));
   const laterStillsOf = (video: WalkthroughVideo) =>
     ([2, 3] as const).map((still) => ({still, from: secondsAtStill(video, still)}));
   let playing = $state.raw<{video: WalkthroughVideo; from: number} | null>(null);
+
+  /** the stills that could not load (no connection, or taken down) */
+  let missingStills = $state<Record<string, true>>({});
+
+  /** revealed from the keyboard: the focus moves on to the first still that was under the foil */
+  let revealedByKeyboard = false;
+  const foilOver = (video: WalkthroughVideo) => (cover: HTMLElement) => {
+    const scratch = createFoilScratch(cover, {
+      onProgressTick: () => haptic(),
+      onUncover: () => (cover.dataset.uncover = ''),
+      onCleared: () => reveal(coverKeyOf(video)),
+      reduced: reducedMotion.matches,
+    });
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      revealedByKeyboard = true;
+      scratch.sweep();
+    };
+    cover.addEventListener('keydown', onKeydown);
+    return () => {
+      cover.removeEventListener('keydown', onKeydown);
+      scratch.dispose();
+    };
+  };
+  function takeKeyboardFocus(laterStills: HTMLElement) {
+    if (!revealedByKeyboard) return;
+    revealedByKeyboard = false;
+    laterStills.querySelector('button')?.focus({preventScroll: true});
+  }
 
   // taps inside the player never reach the app, which would take a watched video for an idle screen and reload
   $effect(() => {
@@ -23,6 +60,27 @@
     return () => void remove();
   });
 </script>
+
+{#snippet picture(video: WalkthroughVideo, still: 1 | 2 | 3)}
+  {#if !missingStills[stillUrl(video, still)]}
+    <img
+      src={stillUrl(video, still)}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onerror={() => (missingStills[stillUrl(video, still)] = true)}
+    />
+  {/if}
+{/snippet}
+
+{#snippet laterStills(video: WalkthroughVideo)}
+  {#each laterStillsOf(video) as { still, from } (still)}
+    <button class="still guilloche" aria-label="Play from {clockTime(from)}" onclick={() => (playing = {video, from})}>
+      {@render picture(video, still)}
+      <span class="time">{clockTime(from)}</span>
+    </button>
+  {/each}
+{/snippet}
 
 {#if videos.length}
   <section class="walkthrough">
@@ -42,29 +100,29 @@
             {/key}
           {:else}
             <button
-              class="still"
+              class="still guilloche"
               aria-label="Play the walkthrough{video.label ? `: ${video.label}` : ''}"
               onclick={() => (playing = {video, from: 0})}
             >
-              <img src={stillUrl(video, 1)} alt="" loading="lazy" decoding="async" />
+              {@render picture(video, 1)}
               <span class="play"><Icon name="play" filled /></span>
               <span class="time">{clockTime(video.seconds)}</span>
             </button>
           {/if}
         </div>
-        {#if covered}
-          <button class="cover" onclick={() => reveal(coverKey)}>
-            <Icon name="eye" />Show later stills (spoilers)
-          </button>
-        {:else}
-          <div class="later" in:rise={{y: 0}}>
-            {#each laterStillsOf(video) as { still, from } (still)}
-              <button class="still" aria-label="Play from {clockTime(from)}" onclick={() => (playing = {video, from})}>
-                <img src={stillUrl(video, still)} alt="" loading="lazy" decoding="async" />
-                <span class="time">{clockTime(from)}</span>
-              </button>
-            {/each}
+        {#if isCovered(video)}
+          <div
+            class="cover"
+            role="button"
+            tabindex="0"
+            aria-label="Later scenes, hidden: they show how the mission goes. Scratch or press to see them"
+            {@attach foilOver(video)}
+          >
+            <div class="later" inert>{@render laterStills(video)}</div>
+            <span class="coverLabel" aria-hidden="true">Rub to see later scenes</span>
           </div>
+        {:else}
+          <div class="later" {@attach takeKeyboardFocus}>{@render laterStills(video)}</div>
         {/if}
         <figcaption>
           {#if video.label}<strong>{video.label}</strong>{/if}
@@ -91,10 +149,10 @@
     position: relative;
     aspect-ratio: 16 / 9;
     border-radius: var(--radius-medium);
-    background: var(--color-surface-raised);
     overflow: hidden;
   }
   .still {
+    --ink: var(--color-text-faint);
     display: block;
     width: 100%;
     padding: 0;
@@ -122,8 +180,10 @@
     height: 60px;
     margin: auto;
     border-radius: 50%;
-    color: var(--color-on-accent);
-    background: var(--color-accent);
+    /* a dark disc: yellow is Mark done's alone */
+    color: var(--color-text);
+    background: color-mix(in srgb, var(--color-background) 82%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-text) 60%, transparent);
   }
   .time {
     position: absolute;
@@ -141,17 +201,42 @@
     gap: var(--space-2);
   }
   .cover {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    min-height: var(--tap-min);
-    border: 0;
+    position: relative;
     border-radius: var(--radius-medium);
-    font: var(--font-callout);
-    font-weight: 600;
+    /* flat silver until the canvas paints the foil */
+    background: var(--foil-mid);
+    overflow: clip;
+  }
+  .cover:global(.painted) {
+    background: transparent;
+  }
+  .cover:not(:global(.painted)) .later {
+    visibility: hidden;
+  }
+  .cover :global(canvas) {
+    position: absolute;
+    z-index: 1;
+    /* sideways rubs scratch; a vertical drag still scrolls the page */
+    touch-action: pan-y;
+  }
+  /* printed on the foil: gone with the first rub */
+  .coverLabel {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    padding: var(--space-2);
+    font: var(--font-serial);
+    letter-spacing: var(--tracking-caps);
+    text-align: center;
+    text-transform: uppercase;
     color: var(--color-background);
-    background: linear-gradient(120deg, var(--foil-mid), var(--foil-light) 45%, var(--foil-mid));
+    pointer-events: none;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+  .cover:global([data-uncover]) .coverLabel {
+    opacity: 0;
   }
   figcaption {
     display: flex;

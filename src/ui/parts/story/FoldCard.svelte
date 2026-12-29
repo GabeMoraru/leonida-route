@@ -1,5 +1,5 @@
-<!-- A collapsible card: a header button (title, a count, a turning chevron) that folds its body open and shut (in a
-     column with glideOnReflow, so the cards below slide with it). -->
+<!-- A fold in a ticket: a header button (title, a count, a turning chevron) that folds its body open and shut (in a
+     ticket with glideOnReflow, so the folds below slide with it). The ticket around it belongs to its owner. -->
 <script lang="ts">
   import type {Snippet} from 'svelte';
   import Icon from '../Icon.svelte';
@@ -14,14 +14,14 @@
   }: {title: string; count?: string | number; id: string; open?: boolean; children: Snippet} = $props();
 </script>
 
-<section class="card ticket">
-  <h3 class="heading">
+<section class="foldCard">
+  <h2 class="heading">
     <button class="header" aria-expanded={open} aria-controls="{id}-body" onclick={() => (open = !open)}>
       <span class="title">{title}</span>
       {#if count != null}<span class="count serial">{count}</span>{/if}
       <span class={['chevron', open && 'open']} aria-hidden="true"><Icon name="chevronDown" /></span>
     </button>
-  </h3>
+  </h2>
   {#if open}
     <div class="body" id="{id}-body" in:unfold out:unfold>
       <div class="inner">{@render children()}</div>
@@ -30,8 +30,9 @@
 </section>
 
 <style>
-  .card {
-    margin-bottom: var(--space-3);
+  /* a closing body leaves the flow but stays drawn in its fold (ui/parts/unfold.ts) */
+  .foldCard {
+    position: relative;
   }
   .heading {
     margin: 0;

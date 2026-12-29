@@ -57,10 +57,11 @@ try {
       assert.equal(sceneCount, 7, 'seven scenes: five taps in Safari, the icon, the app open');
       await page.locator('#homeScreenGuidePlay').tap(); // pause, then play: the clock restarts at the new pace
       await page.locator('#homeScreenGuidePlay').tap();
-      // from wherever the clip is now (it has been playing since it opened), once around
+      // once around, from the scene after the one playing now: that one may press before this starts looking, and a
+      // whole round passes before it presses again
       const firstStep = Number(await page.locator(GUIDE + ' [data-step]').getAttribute('data-step'));
       for (let offset = 0; offset < sceneCount; offset++) {
-        const scene = (firstStep + offset) % sceneCount;
+        const scene = (firstStep + 1 + offset) % sceneCount;
         await page
           .waitForFunction(
             ({scene, selector}) => {
