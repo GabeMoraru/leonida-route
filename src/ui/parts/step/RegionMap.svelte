@@ -1,10 +1,10 @@
 <!-- The Leonida poster cropped round a step, framed as the Mac guide did (model/stepMap.ts): its start as an ink pin,
-     its exact spots numbered (numbers only up to 8), or a dashed ring when only the district is known. Static: the Map
+     its places numbered as under Where (numbers only up to 8 spots), or a dashed ring when only the district is known. Static: the Map
      tab is where you pan. -->
 <script lang="ts">
   import type {Step} from '../../../model/guide.ts';
   import {AREA_RING_RADIUS_PX, posterTilesIn, toPosterPixels} from '../../../model/map.ts';
-  import {regionCameraFor, regionMarksOf} from '../../../model/stepMap.ts';
+  import {mapStopsOf, markNumberOf, regionCameraFor, regionMarksOf, spreadMarks} from '../../../model/stepMap.ts';
   import type {Point} from '../../../model/types.ts';
   import PosterTiles from '../map/PosterTiles.svelte';
 
@@ -12,11 +12,19 @@
   let width = $state(0);
   const height = $derived(width * 0.75);
   const marks = $derived(regionMarksOf(step));
+  const stops = $derived(mapStopsOf(step));
   const camera = $derived(width ? regionCameraFor(step, width, height) : null);
   const onScreen = (point: Point) => {
     const [px, py] = toPosterPixels(point);
-    return {left: camera!.x + px * camera!.scale + 'px', top: camera!.y + py * camera!.scale + 'px'};
+    return [camera!.x + px * camera!.scale, camera!.y + py * camera!.scale] as Point;
   };
+  const spotAt = (index: number) => printed[index + (marks.pin ? 1 : 0)];
+  /** the start (when there is one), then the spots */
+  const printed = $derived.by(() => {
+    if (!camera) return [];
+    const points = [...(marks.pin ? [marks.pin] : []), ...marks.spots.map(([x, y]): Point => [x, y])].map(onScreen);
+    return marks.spots.length <= 8 ? spreadMarks(points) : points;
+  });
   // only the tiles under the crop load (a few MB decoded, not the whole poster's 43)
   const tiles = $derived(
     camera
@@ -39,18 +47,20 @@
       {#if marks.ring}
         <span
           class="ring"
-          style:left={onScreen(marks.ring).left}
-          style:top={onScreen(marks.ring).top}
+          style:left="{onScreen(marks.ring)[0]}px"
+          style:top="{onScreen(marks.ring)[1]}px"
           style:--radius="{AREA_RING_RADIUS_PX * camera.scale}px"
         ></span>
       {/if}
-      {#each marks.spots as [x, y, name], index (name + index)}
-        <span class="spot" style:left={onScreen([x, y]).left} style:top={onScreen([x, y]).top}>
-          {marks.spots.length <= 8 ? index + 1 : ''}
+      {#each marks.spots as [, , name], index (name + index)}
+        <span class="spot" style:left="{spotAt(index)[0]}px" style:top="{spotAt(index)[1]}px">
+          {marks.spots.length <= 8 ? markNumberOf(stops, index + 1) : ''}
         </span>
       {/each}
       {#if marks.pin}
-        <span class="pin" style:left={onScreen(marks.pin).left} style:top={onScreen(marks.pin).top}></span>
+        <span class="pin" style:left="{printed[0][0]}px" style:top="{printed[0][1]}px">
+          {#if marks.spots.length <= 8}<b>{markNumberOf(stops, 0)}</b>{/if}
+        </span>
       {/if}
     </div>
   {/if}
@@ -118,5 +128,13 @@
     border-radius: 50% 50% 50% 0;
     background: var(--color-accent);
     transform: rotate(-45deg);
+  }
+  .pin b {
+    position: absolute;
+    inset: 0 0 4px;
+    display: grid;
+    place-items: center;
+    font: 800 var(--font-size-display-xs) / 1 var(--font-family-display);
+    color: var(--color-on-accent);
   }
 </style>

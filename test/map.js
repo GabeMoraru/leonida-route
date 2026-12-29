@@ -52,6 +52,18 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('#mapStepCard').waitFor({state: 'detached'});
   console.log('Passed the pins under a stop');
+
+  // a step's map lists every place its Where names, in that order, and each one opens its own street view
+  await page.evaluate(() => T.navigator.resetTo({screen: 'step', stepId: 'girls-trip'}));
+  const chips = page.locator('.stepMap .spotChip');
+  await chips.first().waitFor();
+  const chipTexts = (await chips.allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim());
+  assert.deepEqual(chipTexts, ['1 Delights Cabaret', '2 Boatyard', '3 Car wash', "4 Dunk's trailer"]);
+  assert.equal(await page.locator('.stepTicket .where li').count(), chipTexts.length);
+  await chips.nth(1).click();
+  await page.locator('.stepMap .location', {hasText: 'Boatyard'}).waitFor();
+  await page.locator('.streetView .spot.focus', {hasText: '2'}).waitFor();
+  console.log("Passed a step's places");
   assert.deepEqual(page.errors, []);
 } finally {
   await browser.close();

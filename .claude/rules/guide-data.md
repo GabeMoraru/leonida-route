@@ -16,6 +16,8 @@ paths:
   of no return, next up), `planner.ts`, `text.ts` (bullets, spoiler runs), `map.ts` (poster math), `money.ts`,
   `progress.ts` (saved shapes and their normalize, backups), `storyArc.ts`; lazy chunks `collectibles.ts`,
   `places.ts`, `streetviews.ts` (loaded by `app/lazyData.svelte.ts`).
+- Quest stops: `scripts/streetviews.py` (PLAN and STOPS). A run also shifts untouched steps when the maps it reads move a
+  pin: keep only the lines and crops of the steps you meant to change.
 - Walkthroughs: `videos.json` maps a step or set id to YouTube videos (`videos.ts`); `Walkthrough.svelte` shows
   YouTube's own stills and player, nothing copied into the app. Story missions cover the later stills. Tests block
   YouTube's hosts (`launch` in `test/support/app.js`, a base file changed here).

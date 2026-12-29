@@ -14,7 +14,9 @@ landmarks are vice-city.app units x10; world -> poster by world_to_poster() (rou
 Add a step: put `"<step id>": (start, [(spot, label), ...], start label, link or None)` in PLAN, where start and spot are
 'vca:<pin id>' (vice-city.app/assets/leonida-map.json), 'boss:<GTA Boss map slug>', 'gtadb:<landmark id>'
 (map.gtadb.org/data/6/landmarks.json) or 'xy:<x>,<y>' (vice-city.app pin units, read off a walkthrough's pause-map
-screenshot when no map lists the place); start may be None (spots only). Then:
+screenshot when no map lists the place) or 'about:<x>,<y>' (the same, read off a zoomed-out screenshot: the app says it is
+approximate); start may be None (spots only). When the lines under Where and the places don't match one to one, say in
+STOPS which places each line sends you to (test/model.js checks it). Then:
   python3 scripts/streetviews.py --plan     # print the entries, change nothing
   python3 scripts/streetviews.py            # render missing crops, upsert PLAN's entries into the two JSON files
   python3 scripts/streetviews.py --verify   # JSON and crops match a fresh run; three crops re-render byte-for-byte
@@ -88,7 +90,7 @@ def boss_marker(slug):
     return devalue_unflatten(node["data"])["marker"]
 
 def resolve(reference):
-    """'vca:<id>' | 'gtadb:<id>' | 'boss:<slug>' | 'xy:<x>,<y>' -> (world xy, the source's own name, page link or None)."""
+    """'vca:<id>' | 'gtadb:<id>' | 'boss:<slug>' | 'xy:<x>,<y>' | 'about:<x>,<y>' -> (world xy, the source's own name, page link or None)."""
     kind, key = reference.split(":", 1)
     if kind == "vca":
         pin = VCA_PINS[key]; page = pin.get("pg")
@@ -99,7 +101,7 @@ def resolve(reference):
     if kind == "boss":
         marker = boss_marker(key)
         return tuple(marker["at"]), marker["title"], "https://www.gtaboss.gg/gta-6/map/" + key
-    if kind == "xy":
+    if kind in ("xy", "about"):
         return vca_to_world(*map(float, key.split(","))), None, None
     raise SystemExit(f"streetviews.py: unknown reference {reference!r}")
 
@@ -109,28 +111,22 @@ RAUL, DUNK, KENTON = "gtadb:L4656", "boss:fences-dunk", "vca:g1090289"
 CAL, MOSES = ("vca:pl848", "Cal's house"), ("vca:g1090285", "Moses' garage")
 ANTIQUES, PENTHOUSE = "xy:-685,16.5", "vca:bgym015"
 JACK, BAYSIDE = "boss:nightclubs-jack-of-hearts", "boss:safehouses-bayside-apartments-201"
-AUTO_WORLD, TYRONE = "boss:fences-randy", "boss:fences-tyrone"
+AUTO_WORLD, TYRONE, YASMANI = "boss:fences-randy", "boss:fences-tyrone", "vca:g1090286"
 SPEEDSHOP, AJAX = "vca:pl2402", "vca:pl1869"
 KOLT_LOOP = [("vca:g1091955", "Brooks Boatworks"), ("vca:g1091959", "June Warehouse"), ("vca:g1091958", "Stash House"), ("vca:g1091957", "La Cascara Motel"),
              ("vca:g1091956", "Kingpin Bowling")]
 SAN4SAN_LOOP = [("vca:g1091970", "Sound4Sound Studio"), ("vca:g1091968", "La Perle Trap House"), ("vca:g1091972", "Sneaker Trade"),
                 ("vca:g1091969", "JanJak's Garage"), ("vca:g1091971", "Parlor Apartments")]
 PLAN = {
-    "prologue": ("vca:blandmark006", [], "Hamlet Correctional Facility", None),
     "ch1-gear-up": ("vca:g1090009", [], "Chuck's Tackle & Shot (Ammu-Nation)", None),
-    "lab-fees": (None, [("vca:pl4395", "Brian's lockup")], None, None),
     "just-a-scratch": ("vca:pl3492", [], "Coastal Auto Care (Joey)", None),
     "pipework": ("vca:pl1018", [], "Mandy's house", None),
-    "hey-arnold": ("vca:g1091530", [], "Crastenburg Hotel poolside bar", None),
-    "island-dreams": (KENTON, [], "Kenton's beach shop", None),
     "feng-shui": (JASON, [], "Jason's house", None),
     "homecoming-errands": (None, [("vca:g1090176", "The Siren's Chest"), ("vca:g1091526", "Manatee's Rest (Andy)")], None, None),
     "coming-home": ("vca:blandmark006", [(RUSTY, "The Rusty Anchor")], "Hamlet Correctional Facility", None),
     "buck-me": ("vca:pl3267", [], "Fleeca, Key Lento", None),
     "balcony-meditation": (JASON, [], "Jason's house", None),
     "ring-the-bell": (RUSTY, [CAL], "The Rusty Anchor", None),
-    "clock-out": ("vca:pl761", [], "Key Lento Community Center", None),
-    "clear-skies": ("vca:bpublictransport034", [("vca:bpublictransport016", "Southpoint Airfield (swamp airstrip)")], "Sherwin Boatworks seaplane, Southwind", None),
     "building-a-life": (JASON, [], "Jason's house", None),
     "shirley": ("vca:pl3044", [("vca:g1090282", "Three Sheets Liquor"), ("vca:pl505", "Peggy's house")], "Shirley's house", None),
     "exotic-parrot": ("vca:bsafe061", [], "Stash behind Three Sheets Liquor", None),
@@ -141,76 +137,48 @@ PLAN = {
     "kingfisher-ops-ch1": (None, [("boss:illegal-operations-fishing-shacks", "Fishing Shacks"), ("boss:illegal-operations-manatee-motel", "Manatee Motel"),
                                   ("boss:illegal-operations-sunrise-rv-park", "Sunrise RV Park")], None, "https://www.gtaboss.gg/gta-6/map?category=illegal-operations"),
     "jason-house-reads": (JASON, [], "Jason's house", None),
-    "swamped": ("vca:pl326", [], "Brian's Marina", None),
     "don-gone": ("vca:g1090295", [], "Donnie's trailer", None),
     "donnies-lost-drugs": (None, [("vca:bhiddenpackage114", "Donnie's sunken boat"), ("vca:pl4395", "Brian's lockup")], None, None),
-    "recalibration": (JASON, [CAL], "Jason's house", None),
     "tourist-trap": ("vca:pl625", [CAL], "Grassrivers Visitor Center", None),
     "home-sweet-home": (JASON, [], "Jason's house", None),
     "discharge-time": ("vca:bhospital00Y", [], "Vice City Hospital, Rockridge", None),
     "whats-in-the-bag": (STARLET, [], "Starlet Motel", None),
     "overnight-charges": (STARLET, [], "Starlet Motel reception", None),
-    "ambulance-chaser": (STARLET, [], "Starlet Motel", None),
     "just-moved-in": ("vca:g1090182", [], "Alpha convenience store", None),
     "play-nurse": (STARLET, [], "Starlet Motel", None),
-    "girls-trip": (DELIGHTS, [("vca:pl316", "Car wash"), (DUNK, "Dunk's trailer")], "Delights Cabaret", None),
     "lucia-errands-ch2": (None, [("vca:g1091299", "Pearl House salon"), ("vca:g1091265", "Bargain World"), ("vca:pl2413", "Gellhorn Outfitters")], None, None),
     "moses-intro": ("vca:hplacegellhornwatkins", [], "Watkins Auto Parts", None),
     "daily-driver": ("vca:pl968", [MOSES], "Old Traders Union building", None),
-    "kyle-farm": (STARLET, [("boss:illegal-operations-farm-fix-meth-lab", "McKittrick Farm")], "'Pilot Wanted' flyer, Starlet Motel", None),
     "alvan-start": ("vca:bsidemission032", [("vca:brandomevent722", "Abandoned warehouse (across from Moses)")], "Missing-person posters, Starlet reception", None),
     "behind-on-payments": (STARLET, [], "Starlet Motel reception", None),
-    "slam-dunk": (DUNK, [], "Dunk's trailer", None),
-    "breakfast-run": ("vca:pl310", [], "Hank's Waffles", None),
     "coffee-break": (STARLET, [], "Starlet Motel", None),
     "impounded-vehicle": ("vca:bpolicestation014", [], "Port Gellhorn impound lot", None),
     "avery-pawn": ("vca:g1090175", [], "Avery Pawn", None),
     "kingpin-ch2": ("boss:illegal-operations-kingpin-bowling", [("boss:illegal-operations-brooks-boatworks", "Brooks Boatworks (Kolt loop)")], "Kingpin Bowling", None),
-    "billy-ch2": ("vca:pl512", [], "Thrillbilly Mud Club", None),
     "bret-intro": ("boss:fences-killtelligence-provisions", [], "Killtelligence Provisions (Bret)", None),
     "wyman-dominator": (STARLET, [], "Starlet Motel parking lot", None),
     "motel-sweep": (STARLET, [], "Starlet Motel", None),
     "afternoon-delight": (DELIGHTS, [], "Delights Cabaret", None),
     "checking-out": (STARLET, [], "Starlet Motel", None),
     "car-service": ("boss:illegal-operations-slator-towing-inc", [("boss:fences-randy", "Leonida Auto World (Randy)")], "Slator Towing (chop shop)", None),
-    "slre": ("vca:pl5101", [("gtadb:L365", "Hamlet Homewares")], "Mia's office (Caminos Associates)", None),
-    "hidden-charges": (RAUL, [], "Raul's planning room", None),
     "pre-heist": (RAUL, [], "Raul's planning room", None),
     "photo-shoot": ("vca:pl245", [], "The Borough Condominiums (roof)", None),
     "eddie": ("gtadb:L150", [], "Heathcliff Heights", None),
-    "watch-it": ("vca:pl5238", [], "Caliber Watches & Jewelry", None),
     "power-play": ("gtadb:L1707", [], "Vice-Dale Water & Sewer (Kordell)", None),
-    "vcia-takedown": (RAUL, [("boss:airports-vice-city-international-airport", "VCIA")], "Raul's planning room", None),
     "vaults": ("vca:pl1141", [], "Café Orquídea", None),
     "randy-late": ("vca:bvehiclerequest022", [], "Dalton Island Club (SPA SPLENDIDO arch)", None),
     # xy: starts below are read off the pause maps in PowerPyx's walkthroughs
-    "unwanted-attention": ("xy:-150,-476", [("gtadb:L5248", "Police impound"), ("vca:g1090611", "Pay 'n' Spray, Hamlet")], "Cal, beach north of Key Lento", None),
-    "clean-up-donnie": ("xy:-329.7,-360.2", [("vca:g1090295", "Donnie's trailer")], "Fishing spot, southwest of Hamlet", None),
-    "down-to-earth": ("vca:pl326", [(JASON, "Jason's house (shed)")], "Brian's Marina", None),
     "lost-drugs": (None, [("vca:ohidden-package-252", "Recreation Area (package in the tree)"), ("vca:pl5225", "Thorpe Adventures")], None, None),
     "ch1-checklist": (JASON, [], "Jason's house", None),
-    "gone-fishing": (None, [("vca:pl326", "Brian's Marina")], None, None),
     "dubious-1": ("boss:safehouses-bayside-apartments-201", [(ANTIQUES, "Evelyn Andrews Antiques")], "Bayside Apartments 201 (closet)", None),
-    "dubious-23": (ANTIQUES, [], "Evelyn Andrews Antiques", None),
     "andy": ("vca:bhiddenpackage221", [], "Andy's house", None),
-    "cooties": ("xy:-62.6,96.7", [], "Music video shoot, Crosstown", None),
     "gang-starter": (None, KOLT_LOOP + SAN4SAN_LOOP, None, "https://www.gtaboss.gg/gta-6/map?category=illegal-operations"),
-    "shayna": ("vca:blandmark006", [], "Hamlet Correctional Facility", None),
     "babysitting": ("xy:66.4,36.5", [("vca:bnightclub005", "The Vault"), ("vca:g1090337", "Vice Civic Center")], "Andrés' mansion, Starfish Island", None),
-    "prep-missions": (None, [("vca:bparkinggarage007", "Close Surveillance: parking garage"), (RAUL, "Delivery Method: planning room"),
-                             ("vca:pl1869", "Team Building: Ajax Gym"), ("xy:-329,4.8", "Fully Catered: catering lot")], None, None),
-    "sunset": ("vca:pl16", [("vca:bhiddenpackage030", "Aqua Stadium")], "Y Vice City (front desk)", None),
     "bird": (PENTHOUSE, [("vca:bhelipad007", "Coast Guard base")], "Penthouse, Pegassi Residences", None),
-    "savage-glory": (PENTHOUSE, [("vca:bhelipad007", "Coast Guard base")], "Penthouse, Pegassi Residences", None),
     # every place a quest sends you to that a map lists, in the order you go there
     "wtvc": (JACK, [(BAYSIDE, "Bayside Apartments 201")], "Jack of Hearts", None),
     "bayside-sweep": (BAYSIDE, [("vca:g1096677", "Del Rio Boulevard Garage")], "Bayside Apartments 201", None),
-    "dealers-choice": (JACK, [(TYRONE, "Tyrone's complex")], "Jack of Hearts", None),
-    "mami": ("vca:g1091405", [("vca:pl5101", "Mia's office, Hamlet")], "Los Bollos, Peacock Bay", None),
-    "heders": (BAYSIDE, [("vca:bstandoutvehicle276", "SCOOP container, Port Vice City")], "Bayside Apartments 201", None),
-    "bumper": ("vca:bbar026", [("vca:g1090622", "Euroform Automotive")], "El Rincon Notorio (Yago)", None),
     "caught-slipping": (BAYSIDE, [("vca:pl1540", "Big House Storage")], "Bayside Apartments 201", None),
-    "first-impressions": (None, [("boss:banks-fleeca-ocean-beach", "Fleeca, south Ocean Beach"), (BAYSIDE, "Bayside Apartments 201")], None, None),
     "clonin-keys": ("vca:pl54", [("vca:g1091163", "Granforma Zorrusso"), (AUTO_WORLD, "Leonida Auto World (Randy)")], "Hathaway Apartments", None),
     "randy": (AUTO_WORLD, [
         ("vca:bvehiclerequest002", "Pegassi Tempesta"),
@@ -233,7 +201,6 @@ PLAN = {
         ("vca:bvehiclerequest029", "Ocelot Jugular"),
         ("vca:bvehiclerequest024", "Gallivanter Baller ST-D"),
     ], "Leonida Auto World (Randy)", None),
-    "audacity": ("boss:side-missions-the-unknown-stuntman-papa-audacity", [("vca:pl442", "Peacock Bay condos"), ("vca:pl461", "Neo Paloma Apartments (launch party)")], "Papa Audacity's tent", None),
     "ride-or-die": (JACK, [("vca:g1091222", "Eris flagship store"), ("vca:pl187", "Arena lot"), (SPEEDSHOP, "Stockyard Speedshop")], "Jack of Hearts", None),
     "security-expert": ("vca:pl1235", [(RAUL, "Raul's planning room")], "Lake Bonner, Waning Sands", None),
     "company-property": ("vca:pl4719", [("vca:bpublictransport016", "Southpoint Airfield")], "Skeeter's bar", None),
@@ -256,17 +223,91 @@ PLAN = {
         ("vca:vreactor", "Reactor 2, Turtle Head"),
     ], "Badger R&D radio tower", None),
     "sinfrontera": ("gtadb:L3211", [], "Sinfrontera National Bank", None),
-    "cartel-heist": (RAUL, [("gtadb:L3211", "Sinfrontera National Bank")], "Raul's planning room", None),
-    "kenton": (KENTON, [("vca:g1098975", "Ética Laxa wreck"), ("vca:g1098976", "de la Noche wreck"), ("vca:g1098978", "Lujuriosa wreck"), ("vca:g1098977", "Cinco Torres wreck"),
-                        ("vca:g1098979", "Santa Sierra wreck"), ("vca:g1098980", "del Ocio wreck"), ("vca:g1098981", "Belpoint Strait wreck")], "Kenton's shop", None),
-    "heavy-lifting": ("vca:pl1540", [(AJAX, "Ajax Gym"), ("vca:pl240", "Grand Majestic Aparthotel")], "Big House Storage", None),
     "making-gainz": (RAUL, [(AJAX, "Ajax Gym")], "Raul's planning room", None),
-    "watch-it": ("vca:pl5238", [("vca:pl4838", "Nola, Ocean Beach"), ("vca:g1096694", "Doight d'Or hotel (VYB)")], "Caliber Watches & Jewelry", None),
-    "dirty-work": ("vca:pl3057", [("vca:beasteregg036", "Dante Fresh's mansion")], "Velvet Palm Executive Motel", None),
-    "protective-custody": ("vca:pl1652", [("vca:pl486", "Panos Plaza")], "Abe's office (Lucretia Law Group)", None),
     "end-of-road": ("vca:strailer2005", [(PENTHOUSE, "Penthouse, Pegassi Residences"), CAL], "Brian's Hangar", None),
-    "day-release": (RUSTY, [("vca:beasteregg29Y", "Mattia's yacht")], "The Rusty Anchor", None),
     "hyde": ("vca:brandomevent047", [("vca:brandomevent202", "Hyde Island, east shore")], "Hyde Island", None),
+    # every other stop under Where: xy:/about: read off the pause maps in PowerPyx's walkthroughs
+    "prologue": ("vca:blandmark006", [("gtadb:L6315", "Payday Loans, Little Cuba (flashback)")], "Hamlet Correctional Facility", None),
+    "gone-fishing": (None, [("vca:bsafe103", "Kingfishers camp (Sunrise RV Park)"), ("vca:pl326", "Brian's Marina")], None, None),
+    "lab-fees": ("xy:-296,-635.5", [("vca:pl4395", "Brian's lockup")], "Gift shop, Key Lento", None),
+    "unwanted-attention": ("xy:-150,-476", [("gtadb:L5248", "Police impound"), ("vca:g1090611", "Pay 'n' Spray, Hamlet"), ("xy:-235.7,-339.3", "Brian's garage")], "Cal, beach north of Key Lento", None),
+    "hey-arnold": ("vca:g1091530", [("xy:-311.1,-650.2", "Liquor store (Cal)"), ("about:-448.4,-691.5", "Maroon Key")], "Crastenburg Hotel poolside bar", None),
+    "island-dreams": (KENTON, [("about:-52.8,-537.7", "Shipwreck dive")], "Kenton's beach shop", None),
+    "clean-up-donnie": ("xy:-329.7,-360.2", [("xy:-327.6,-383.2", "Downriver shack"), ("vca:g1090295", "Donnie's trailer")], "Fishing spot, southwest of Hamlet", None),
+    "down-to-earth": ("vca:pl326", [("about:-790,-176", "Bobcat Bay"), ("about:-616.1,-185.4", "First drop"), ("about:-475.2,-284.2", "Second drop"), ("about:-457.9,-426", "Third drop"),
+                                    (JASON, "Jason's house (shed)")], "Brian's Marina", None),
+    "day-release": (RUSTY, [("vca:beasteregg29Y", "Mattia's yacht"), ("vca:pl190", "NINE1NINE nightclub")], "The Rusty Anchor", None),
+    "clock-out": ("vca:pl761", [(JASON, "Home (Jason's house)")], "Key Lento Community Center", None),
+    "clear-skies": ("vca:bpublictransport034", [("vca:bpublictransport016", "Southpoint Airfield (swamp airstrip)"), ("vca:pl1561", "Henry J Edwards Airport (NW airstrip)")], "Sherwin Boatworks seaplane, Southwind", None),
+    "swamped": ("vca:pl326", [("xy:-494.1,-175.3", "Kingfishers camp")], "Brian's Marina", None),
+    "recalibration": (JASON, [("xy:-311.1,-649.4", "Liquor store (six-pack)"), ("about:-191.6,-600.2", "Fishing spot"), CAL], "Jason's house", None),
+    "ambulance-chaser": (STARLET, [("xy:-384.8,217.3", "Ambulance crash")], "Starlet Motel", None),
+    "girls-trip": (DELIGHTS, [("xy:-639,447.2", "Boatyard"), ("xy:-622.6,428", "Car wash"), (DUNK, "Dunk's trailer")], "Delights Cabaret", None),
+    "kyle-farm": (STARLET, [("xy:-403.7,404.5", "Airstrip, McKittrick Farm"), ("boss:illegal-operations-farm-fix-meth-lab", "Gang compound (Farm Fix)")], "'Pilot Wanted' flyer, Starlet Motel", None),
+    "slam-dunk": (DUNK, [("xy:-658.1,420.3", "Kolts compound at the docks"), ("xy:-748,327.4", "Wild Hog airstrip")], "Dunk's trailer", None),
+    "breakfast-run": ("vca:pl310", [("vca:g1090271", "Uncle Jack's Liquor"), ("vca:g1090270", "Ambrosia Liquors (last robbery)")], "Hank's Waffles (the diner)", None),
+    "billy-ch2": ("vca:pl512", [("xy:-640.1,390.2", "Armored-truck job (meet Billy)")], "Thrillbilly Mud Club", None),
+    "dealers-choice": (JACK, [(TYRONE, "Tyrone's complex"), ("xy:-77.4,117.2", "Deal"), ("xy:-166.8,-208.4", "Pawn shop, Southside")], "Jack of Hearts", None),
+    "mami": ("vca:g1091405", [("xy:-289.1,-332.9", "Run-down house, Hamlet"), ("vca:pl5101", "Mia's office, Hamlet")], "Los Bollos, Peacock Bay", None),
+    "boobie-time": (JACK, [("xy:-80.5,97.1", "First pickup"), ("xy:-107.8,77.4", "Second pickup"), ("xy:-151.8,24.8", "River club"), (YASMANI, "Tropik Haze (Yasmani)")], "Jack of Hearts", None),
+    "kitty": (TYRONE, [("xy:-126.5,83.1", "Charles's apartment"), ("xy:-111.3,146.2", "Homeless camp")], "Tyrone's complex", None),
+    "heders": (BAYSIDE, [("xy:151.5,134.2", "Rooftop bar"), ("vca:bstandoutvehicle276", "SCOOP container, Port Vice City"), ("xy:-130.3,124.5", "Northern lockup")], "Bayside Apartments 201", None),
+    "bumper": ("vca:bbar026", [("vca:g1090622", "Euroform Automotive"), ("xy:-132.8,-42.6", "Race start")], "El Rincon Notorio (Yago)", None),
+    "slre": ("vca:pl5101", [("gtadb:L365", "Hamlet Homewares"), ("xy:-248,-318.9", "First property"), ("xy:-278.7,-354.8", "Second property"), ("xy:-267,-319.6", "Last property")], "Mia's office (Caminos Associates)", None),
+    "dubious-23": (ANTIQUES, [("xy:-734.6,65.8", "Maryam's house (the chase)")], "Evelyn Andrews Antiques", None),
+    "top-billing": (JACK, [("vca:pl3002", "Peewees"), ("xy:-135.6,-72", "House party")], "Jack of Hearts", None),
+    "first-impressions": ("about:43,20.5", [("boss:banks-fleeca-ocean-beach", "Fleeca, south Ocean Beach"), ("xy:26.2,119.1", "Rialto Islands"), (BAYSIDE, "Bayside Apartments 201")], "Garage, Waxman Island", None),
+    "crosstown-traffic": ("vca:g1091426", [("xy:-104.2,163", "Boatyard (Jason)"), ("xy:-57.3,75.3", "Metro station")], "Courtyard Bar (Lucia)", None),
+    "credit-check": (None, [("vca:pl1781", "Vice Vinyl (gate intercom nearby)"), ("vca:bbank001", "Fleeca, Washington Beach"), ("vca:bbank015", "Fleeca, Ocean Beach (North)"),
+                            ("vca:g1090139", "Fleeca, Ocean Beach (South)"), (BAYSIDE, "Bayside Apartments 201")], None, None),
+    "audacity": ("boss:side-missions-the-unknown-stuntman-papa-audacity", [("xy:-107.2,149.6", "La Perle garage"), ("vca:pl442", "Peacock Bay condos"), ("vca:pl461", "Neo Paloma Apartments (launch party)")], "Papa Audacity's tent", None),
+    "missing-link": ("vca:pl4585", [("about:-529,-292", "Cockfight warehouse"), ("xy:42.1,143.9", "Alligator pool")], "Sloppy Molly's", None),
+    "brother": ("vca:bbar026", [("xy:-277.4,66", "Market deal")], "El Rincon Notorio", None),
+    "cooties": ("xy:-62.6,96.7", [("vca:g1091970", "Sound4Sound Studio")], "Music video shoot, Crosstown", None),
+    "hidden-charges": (RAUL, [("xy:-71.9,-12.6", "Alley garage (east tower above it)"), ("xy:-74.2,-39.8", "South tower (Banner Hotel)"), ("xy:-84.3,-12.3", "West tower")], "Raul's planning room", None),
+    "kenton": (KENTON, [("vca:g1098975", "Ética Laxa wreck"), ("vca:g1098976", "de la Noche wreck"), ("vca:g1098978", "Lujuriosa wreck"), ("vca:g1098977", "Cinco Torres wreck"),
+                        ("vca:g1098979", "Santa Sierra wreck"), ("vca:g1098980", "del Ocio wreck"), ("vca:g1098981", "Belpoint Strait wreck"), ("about:-189.2,-501", "Cargo ship")], "Kenton's shop", None),
+    "leftovers": ("vca:g1090285", [("vca:g1090291", "Killtelligence Provisions"), ("vca:pl3748", "Cottonmouth Lake"), (STARLET, "Starlet Motel")], "Moses' garage", None),
+    "cartel-heist": (RAUL, [("xy:-80.8,9.9", "Detonation spot, Downtown"), ("gtadb:L3211", "Sinfrontera National Bank")], "Raul's planning room", None),
+    "heavy-lifting": ("vca:pl1540", [("xy:59.5,368.6", "Raul's houseboat"), (AJAX, "Ajax Gym"), ("vca:pl240", "Grand Majestic Aparthotel")], "Big House Storage", None),
+    "party-hard": (None, [("about:-276,5.7", "Private terminal, VCIA"), ("xy:-117.4,-0.2", "Little Cuba store"), ("vca:pl208", "Megamundo HQ")], None, None),
+    "pilot-pete": ("vca:pl1566", [("vca:pl1554", "Wild Hog Airfield"), ("vca:bpublictransport016", "Southpoint Airfield"), ("about:-398.5,157.6", "First seaplane drop"),
+                                  ("about:-550.7,-197.7", "Second seaplane drop"), ("about:-844.1,101.1", "Third seaplane drop")], "Sundown Private Airfield", None),
+    "shayna": ("vca:blandmark006", [("xy:-186.8,-207.9", "Raph's house, Southside")], "Hamlet Correctional Facility", None),
+    "too-much-baggage": ("xy:-190.2,-55.2", [("xy:-210.9,-123.9", "Andrea's office"), ("xy:-235.2,-82.9", "Baggage tug drop-off")], "VCIA guard gate", None),
+    "watch-it": ("vca:pl5238", [("vca:g1089764", "Cruda garage"), ("vca:pl4838", "Nola, Ocean Beach"), ("vca:g1096694", "Doight d'Or hotel (VYB)")], "Caliber Watches & Jewelry", None),
+    "amateur-hour": (AJAX, [("xy:152.8,207.4", "Washington Island"), ("vca:pl1015", "Muscle Sands gym")], "Ajax Gym", None),
+    "dirty-work": ("vca:pl3057", [("xy:146.3,175.1", "Ajax rooftop pool"), ("vca:beasteregg036", "Dante Fresh's mansion")], "Velvet Palm Executive Motel", None),
+    "childs-play": ("vca:pl208", [("xy:-342.4,-125.7", "Quarry")], "Megamundo HQ", None),
+    "prep-missions": (None, [("vca:bparkinggarage007", "Fig St garage (Close Surveillance)"), ("xy:-174.3,-91.7", "VCIA security gate (Delivery Method)"), ("xy:-115.8,120.1", "Cage fight (Team Building)"),
+                             ("about:-126,-3", "Riverbank bar, Little Cuba"), ("xy:-329,4.8", "Catering lot (Fully Catered)")], None, None),
+    "vcia-takedown": (RAUL, [("xy:-236,-93.3", "VCIA terminal"), ("xy:-202.6,-122.6", "Cargo plane"), ("about:55.6,-14", "Catalan Bay")], "Raul's planning room", None),
+    "sunset": ("vca:pl16", [("about:145.4,5.1", "Marina (Raul's houseboat)"), ("vca:pl2451", "Cash For Scrap, Southside"), ("vca:bhiddenpackage030", "Aqua Stadium"), (PENTHOUSE, "Penthouse, Pegassi Residences")], "Y Vice City (front desk)", None),
+    "doggie": (None, [("vca:bhelipad05Y", "Cruise ship (helipad)"), ("vca:g1091094", "Penthouse garage")], None, None),
+    "savage-glory": (PENTHOUSE, [("xy:1.7,52.1", "Bridge pillars"), ("vca:bhelipad007", "Coast Guard base")], "Penthouse, Pegassi Residences", None),
+    "protective-custody": ("vca:pl1652", [("vca:pl486", "Panos Plaza"), ("xy:-263.9,-345.9", "Hamlet yards")], "Abe's office (Lucretia Law Group)", None),
+    "dunk-tips": (STARLET, [("xy:-641.6,274.5", "Scattered Pines"), ("xy:-677,378", "Lost Vista"), (DUNK, "Dunk's trailer (sell here)")], "Starlet Motel", None),
+    "playlists": (None, [("vca:g1091345", "Aunt Zola's"), ("vca:g1091305", "Twa Ponya Tattoo"), ("vca:oclothing-012", "Drip Drops"), (JACK, "Jack of Hearts"), ("vca:bnightclub005", "The Vault")], None, None),
+}
+
+# ── STOPS: step id -> the places each line under Where sends you to, line by line: 0 = the start, n = the nth spot, a name = its
+# exact spot isn't known yet, [] = not a place. Only where the lines and the places don't match one to one ──
+STOPS = {
+    "gone-fishing": [[], [1], [2]], "down-to-earth": [[0], [1], [2, 3, 4], [5]], "day-release": [[0], [1], ["Huxley Motel"], [2]],
+    "swamped": [[0], [1], []], "don-gone": [[0], [], []], "tourist-trap": [[0], ["Dock"], [1]], "home-sweet-home": [[0], []], "discharge-time": [[0], []],
+    "kyle-farm": [[0], [1, 2]], "slam-dunk": [[0], [1], [1], [2]], "breakfast-run": [[0], [1, "Thrift store", 2]], "checking-out": [[0], [0], []],
+    "street-race": [[0], []], "boobie-time": [[0], [1, 2], [3], [4]], "heders": [[], [0], [1], [2], [3]], "bumper": [[0], [1], [2], []], "jewelry": [[0], [1, 2, 3]],
+    "slre": [[0], [1], [2, 3, 4]], "dubious-23": [[0], ["Motel next door"], [1]], "caught-slipping": [[0], [], [1]], "crosstown-traffic": [[0], [1], [], [2], []],
+    "credit-check": [[1], [2, 3, 4], [5]], "race-yago": [[0], [], []], "audacity": [[0], [1], [2], [], [3]], "company-property": [[0], [1], [], []],
+    "safe-word": [[0], [], [1], ["Cemetery"], [0]], "mall-rats": [[0], ["Mall jewelry store"]], "cooties": [[0], [], [], [1]], "hidden-charges": [[0], [], [1], [1, 2, 3]],
+    "bricked-up": [[0], [], [1]], "gear-up": [[], [1, 2, 3, 4, 5, 6]], "final-flush": [[1, 2], [3], [4]], "ufo": [[0, 1, 2, 3, 4, 5, 6, 7], ["Radio-tower compound"]],
+    "russo": [[0, 1], [2, 3]], "no-paws": [[0, 1, 2, 3], ["Mansion, north Starfish Island"]], "kenton": [[0], [1, 2, 3, 4, 5, 6, 7], [8]], "party-hard": [[1], [2], [3], [3]],
+    "photo-shoot": [[0], [], ["Under-highway gunfight"]], "pilot-pete": [[0], [1], [2], [3, 4, 5]], "bad-driver": [[0], []], "shayna": [[], [0], [1]],
+    "too-much-baggage": [[0], [1], [2], ["Restroom by the security office"]], "amateur-hour": [[0], [1], [], [2], ["Alley deal"], ["Motel"]], "childs-play": [[0], [1], [], []],
+    "power-play": [[0], [], []], "prep-missions": [[1], [2], [3, 4], [5]], "vcia-takedown": [[0], [1, 2], ["Construction yard"], [3]], "vaults": [[0], [], []], "randy-late": [[0], []],
+    "sunset-prep": [[0], []], "sunset": [[0], [1], ["Barges"], [2], [3], [4]], "bird": [[0], [1], [], ["Sewer entrance"], [1]], "doggie": [[1], [1], [1, 2], ["Hospital, NE Vice City"]],
+    "savage-glory": [[0], [1], ["Cargo ship"], ["Second bridge"], [2], [], []], "abe-150": [[0], []], "protective-custody": [[0], [1], ["Police precinct"], [2]],
+    "end-of-road": [[0], [1], [2], ["Fleming Key bridge"]], "playlists": [[1, 2, 3, 4], [5]],
 }
 
 # ── overlays ──
@@ -347,7 +388,7 @@ def views_for(start_xy, spots_xy, excluded_names):
     points = ([("pin", start_xy)] if start_xy else []) + [(i + 1, xy) for i, xy in enumerate(spots_xy)]
     return [view_for(xy[0], xy[1], DEFAULT_MPP, kind, points, excluded_names) for kind, xy in points]
 
-def build(start, spots, start_label, link):
+def build(start, spots, start_label, link, stops=None):
     """-> (positions.json entry, [(crop key, crop, view)])"""
     entry, names, links, spots_xy = {}, set(filter(None, [start_label])), [], []
     start_xy = None
@@ -359,6 +400,10 @@ def build(start, spots, start_label, link):
         entry.setdefault("spots", []).append(world_to_poster(*xy) + [label])
     if link or links[0]: entry["link"] = link or links[0]
     if link: entry["linkAll"] = True
+    if stops: entry["stops"] = stops
+    references = [start or ""] + [reference for reference, _ in spots]
+    approximate = [place for place, reference in enumerate(references) if reference.startswith("about:")]
+    if approximate: entry["approx"] = approximate
     return entry, views_for(start_xy, spots_xy, names)
 
 # ── tiles: a minimal PMTiles v3 reader over HTTP ranges, each tile cached as a file ──
@@ -499,11 +544,13 @@ def upsert(file_name, top_key, entries):
 def main():
     positions, street_views, crops = {}, {}, {}
     for step_id, plan in PLAN.items():
-        positions[step_id], views = build(*plan)
+        positions[step_id], views = build(*plan, STOPS.get(step_id))
         street_views[step_id] = [view for _, _, view in views]
         crops.update({key: crop for key, crop, _ in views})
+    kept = json.loads((DATA / "positions.json").read_text())["positions"]  # pins from the Mac guide: only their stops come from here
+    positions.update({step_id: {**kept[step_id], "stops": stops} for step_id, stops in STOPS.items() if step_id not in PLAN})
     if "--plan" in sys.argv:
-        for step_id in PLAN: print(step_id, json.dumps(positions[step_id], ensure_ascii=False), [v["img"] for v in street_views[step_id]])
+        for step_id in positions: print(step_id, json.dumps(positions[step_id], ensure_ascii=False), [v["img"] for v in street_views.get(step_id, [])])
         return
     if "--verify" in sys.argv:
         problems = []
