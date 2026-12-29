@@ -34,6 +34,7 @@ const NIGHT_ONLY_WINDOWS: Record<string, string> = {
   'ghost-ship': 'after 10 PM',
   marbelle: 'at night',
   'retro-portal': '7 PM–6 AM',
+  'kirk-1': 'at night',
 };
 const NIGHT_WINDOW_PATTERN =
   /\b(after (?:1[0-2]|[1-9]) ?(?:AM|PM)|(?:1[0-2]|[1-9]) ?PM ?[–-] ?(?:1[0-2]|[1-9]) ?AM|midnight ?[–-] ?(?:1[0-2]|[1-9]) ?AM)\b/i;
