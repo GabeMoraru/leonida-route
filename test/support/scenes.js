@@ -146,10 +146,13 @@ export function showScene(name) {
           if (element) then(element);
           else requestAnimationFrame(() => whenShown(selector, then));
         };
-        whenShown('#toggleFilters', (button) => {
-          button.click();
-          whenShown('#showResults', () => resolve(name));
-        });
+        const openFilters = () =>
+          whenShown('#toggleFilters', (button) => {
+            button.click();
+            whenShown('#showResults', () => resolve(name));
+          });
+        // a frame later: a Search left open by the scene before is gone by then
+        requestAnimationFrame(openFilters);
       });
     case 'plannerFinished':
       progressDocument.value = normalizeProgress({done: Object.fromEntries(T.STEPS.map((step) => [step.id, 1]))});

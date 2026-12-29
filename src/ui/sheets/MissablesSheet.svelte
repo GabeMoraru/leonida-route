@@ -6,7 +6,7 @@
   import type {SheetProps} from '../../kit/sheets.svelte.ts';
   import {fold, pulse, rise} from '../../kit/transitions.ts';
   import {STEPS, isTimed, shortTitle, type Step} from '../../model/guide.ts';
-  import {missHeadline, missStateOf, nextPointOfNoReturn, urgentMissables} from '../../model/story.ts';
+  import {deadlineIsClose, missHeadline, missStateOf, nextPointOfNoReturn, urgentMissables} from '../../model/story.ts';
   import Icon from '../parts/Icon.svelte';
   import Rich from '../parts/Rich.svelte';
   import SheetStepList from '../parts/sheets/SheetStepList.svelte';
@@ -49,7 +49,7 @@
 {/snippet}
 
 {#if ponr}
-  <header class={['head', !urgent.length && 'clear']}>
+  <header class={['head', !urgent.length ? 'clear' : deadlineIsClose(progressDocument.value) && 'close']}>
     <p class="before">Before <strong>{shortTitle(ponr)}</strong></p>
     <p class="left">
       <span class="serial number" {@attach pulse(urgent.length)}>{urgent.length}</span>
@@ -108,9 +108,19 @@
     margin: 0 0 var(--space-4);
     padding: var(--space-4);
     border-radius: var(--radius-large);
-    color: var(--color-background);
-    background: var(--color-missable);
+    background: var(--color-surface-raised);
     transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  /* a deadline far off: coral only on the count */
+  .head:not(.close, .clear) .number {
+    color: var(--color-missable);
+  }
+  .head.close,
+  .head.clear {
+    color: var(--color-background);
+  }
+  .head.close {
+    background: var(--color-missable);
   }
   .head.clear {
     background: var(--color-success);
