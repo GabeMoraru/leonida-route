@@ -5,6 +5,7 @@ import {persisted} from '../kit/persisted.svelte.ts';
 import {navigator} from './navigation.svelte.ts';
 import {STEP_BY_ID, stepById, type Step} from '../model/guide.ts';
 import {normalizePreferences, normalizeProgress, readBackup} from '../model/progress.ts';
+import {isScratched, scratchedKeysOf} from '../model/spoilers.ts';
 import {FIRST_STORY_STEP, nextUp, storyStepAfterDone, storyStepOf} from '../model/story.ts';
 
 export const progressDocument = persisted('progress', 1, normalizeProgress);
@@ -111,9 +112,18 @@ export function setBalance(account: 'savings' | 'checking', amount: number | nul
 
 /** a spoiler stays revealed once scratched (or all show, with the setting) */
 export const isRevealed = (spoilerKey: string) =>
-  preferencesDocument.value.spoilersShown || !!progressDocument.value.revealed[spoilerKey];
+  preferencesDocument.value.spoilersShown || isScratched(progressDocument.value.revealed, spoilerKey);
 export function reveal(spoilerKey: string) {
   progressDocument.value.revealed[spoilerKey] = true;
+}
+/** something in this list of spoilers can be covered again (not while the setting shows them all) */
+export const isAnyScratched = (listKey: string) =>
+  !preferencesDocument.value.spoilersShown && scratchedKeysOf(progressDocument.value.revealed, listKey).length > 0;
+/** lays the foil back over every line of a list of spoilers */
+export function coverAgain(listKey: string) {
+  for (const key of scratchedKeysOf(progressDocument.value.revealed, listKey))
+    delete progressDocument.value.revealed[key];
+  haptic();
 }
 export function setSpoilersShown(shown: boolean) {
   preferencesDocument.value.spoilersShown = shown;

@@ -1,9 +1,11 @@
-<!-- The step's foot: where its facts come from (quiet links), a video search, and the steps before and after it in
+<!-- The step's foot: where its facts come from (quiet links), a video search when the step has no
+     walkthrough of its own, and the steps before and after it in
      play order. The tapped neighbour's title morphs into the next screen's title (named only on tap: at rest it would
      pair with the previous screen's title on the way in and fly across the screen). -->
 <script lang="ts">
   import {STEPS, type Step} from '../../../model/guide.ts';
   import {maskSpoilers} from '../../../model/text.ts';
+  import {videosFor} from '../../../model/videos.ts';
   import Icon from '../Icon.svelte';
   import {openStepFromTitle} from '../transitionNames.ts';
 
@@ -37,7 +39,9 @@
     {#each sources as source (source.url)}
       <a href={source.url} target="_blank" rel="noopener">{source.host}</a>
     {/each}
-    <a class="video" href={videoUrl} target="_blank" rel="noopener"><Icon name="external" />Video search</a>
+    {#if !videosFor(step.id).length}
+      <a class="video" href={videoUrl} target="_blank" rel="noopener"><Icon name="external" />Video search</a>
+    {/if}
   </div>
 
   <nav class="pager" aria-label="Neighbouring steps">

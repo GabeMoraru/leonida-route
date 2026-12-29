@@ -151,7 +151,7 @@
   }
   .handOff .serial {
     font-size: var(--font-size-display-xs);
-    opacity: 0.75;
+    color: color-mix(in srgb, var(--color-on-accent) 78%, var(--color-accent));
   }
   .nextTitle {
     overflow: hidden;
@@ -164,6 +164,5 @@
     flex: 1;
     font: var(--font-footnote);
     text-align: right;
-    opacity: 0.75;
   }
 </style>

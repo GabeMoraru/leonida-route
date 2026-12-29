@@ -6,12 +6,13 @@
   import {currentStoryStep, preferencesDocument, progressDocument} from '../../app/progress.svelte.ts';
   import type {SheetProps} from '../../kit/sheets.svelte.ts';
   import {rise} from '../../kit/transitions.ts';
-  import {WHO_LABEL, shortTitle, stepById, type Step} from '../../model/guide.ts';
+  import {STEPS, WHO_LABEL, shortTitle, stepById, type Step} from '../../model/guide.ts';
   import {MONEY_GATES} from '../../model/money.ts';
   import {planSession, type PlannedStep} from '../../model/planner.ts';
-  import {isAvailable} from '../../model/story.ts';
+  import {isAvailable, isDone} from '../../model/story.ts';
   import {glideOnReflow} from '../parts/glideOnReflow.ts';
   import PlannerControls from '../parts/sheets/PlannerControls.svelte';
+  import {storySection} from '../parts/story/storySection.svelte.ts';
   import SheetStepList from '../parts/sheets/SheetStepList.svelte';
 
   let {close}: SheetProps = $props();
@@ -19,6 +20,16 @@
   const makePlan = () =>
     planSession(progressDocument.value, preferencesDocument.value.planner, progressDocument.value.money.checking);
   let plan = $state.raw(makePlan());
+
+  /** the route was finished before the sheet opened: nothing to plan, whatever the controls say */
+  const routeFinished = STEPS.every((step) => isDone(progressDocument.value, step));
+  /** the controls that narrow this plan, as what to pick instead */
+  const wideningChoices = $derived(
+    [
+      preferencesDocument.value.planner.who !== 'any' && `“${WHO_LABEL.any}”`,
+      preferencesDocument.value.planner.timeOfDay !== 'any' && '“Any time”',
+    ].filter(Boolean),
+  );
 
   const plannedById = $derived(
     new Map(
@@ -69,68 +80,78 @@
   </li>
 {/snippet}
 
-<PlannerControls onchange={() => (plan = makePlan())} />
+{#if routeFinished}
+  <p class="empty"><strong>Every step is done.</strong> Nothing left to plan.</p>
+{:else}
+  <PlannerControls onchange={() => (plan = makePlan())} />
 
-{#key plan}
-  <div in:rise={{y: 12, duration: 300}} {@attach glideOnReflow}>
-    <p class="from">
-      From {#key currentStoryStep().id}<strong class="current" in:rise={{y: 4}}>
-          {shortTitle(currentStoryStep())}
-        </strong>{/key} · {plan.candidateCount}
-      {plan.candidateCount === 1 ? 'step' : 'steps'} open
-    </p>
-    {#if plan.regions.length || plan.story}
-      <h3 class="sectionLabel">Suggested<span class="count">~{plan.usedMinutes} of {plan.budget} min</span></h3>
-      <ol class="stops" {@attach glideOnReflow}>
-        {#each plan.regions as region, index (region.name)}
-          <li>
-            <h4 class="stop"><span class="numeral serial">{index + 1}</span>{region.name}</h4>
-            <SheetStepList steps={stepsOf(region.items)} {close} detail={minutesAndReasons} />
-          </li>
-        {/each}
-        {#if plan.story}
-          <li>
-            <h4 class="stop">
-              <span class="numeral serial">{plan.regions.length + 1}</span>Then the story<span class="region">
-                {plan.story.region}
-              </span>
-            </h4>
-            <SheetStepList steps={[plan.story.step]} {close} detail={minutesAndReasons} />
-          </li>
-        {/if}
-      </ol>
-    {:else}
-      <p class="empty">Nothing open matches. Try “{WHO_LABEL.any}” or “Any time”.</p>
-    {/if}
+  {#key plan}
+    <div in:rise={{y: 12, duration: 300}} {@attach glideOnReflow}>
+      <p class="from">
+        From {#key currentStoryStep().id}<strong class="current" in:rise={{y: 4}}>
+            {shortTitle(currentStoryStep())}
+          </strong>{/key} · {plan.candidateCount}
+        {plan.candidateCount === 1 ? 'step' : 'steps'} open
+      </p>
+      {#if plan.regions.length || plan.story}
+        <h3 class="sectionLabel">Suggested<span class="count">~{plan.usedMinutes} of {plan.budget} min</span></h3>
+        <ol class="stops" {@attach glideOnReflow}>
+          {#each plan.regions as region, index (region.name)}
+            <li>
+              <h4 class="stop"><span class="numeral serial">{index + 1}</span>{region.name}</h4>
+              <SheetStepList steps={stepsOf(region.items)} {close} detail={minutesAndReasons} />
+            </li>
+          {/each}
+          {#if plan.story}
+            <li>
+              <h4 class="stop">
+                <span class="numeral serial">{plan.regions.length + 1}</span>Then the story<span class="region">
+                  {plan.story.region}
+                </span>
+              </h4>
+              <SheetStepList steps={[plan.story.step]} {close} detail={minutesAndReasons} />
+            </li>
+          {/if}
+        </ol>
+      {:else}
+        <p class="empty">
+          Nothing {wideningChoices.length ? 'open matches' : 'is open right now'}.{#if wideningChoices.length}
+            Try {wideningChoices.join(' or ')}.{/if}
+        </p>
+      {/if}
 
-    {#if nightBlocked.length || moneyBlocked.length || askForBalances}
-      <h3 class="sectionLabel">Not in this plan</h3>
-      <ul class="bullets">
-        {#if nightBlocked.length}{@render blockedList('Night only', nightBlocked)}{/if}
-        {#if moneyBlocked.length}{@render blockedList('Can’t pay yet', moneyBlocked)}{/if}
-        {#if askForBalances}
-          <li>
-            Enter your balances under <button
-              class="linkButton"
-              id="plannerOpenMoney"
-              onclick={() => {
-                close();
-                showTab('story');
-              }}
-            >
-              Story › Money
-            </button> to check fees.
-          </li>
-        {/if}
-      </ul>
-    {/if}
-    <ul class="bullets fine">
-      {#if plan.regions.length}<li>Between stops: scan WAiNK targets, flamingos and cards.</li>{/if}
-      <li>Order: timed and closing missables, then payable fees, then valuable stops close together.</li>
-      <li>Times are rough: story ~30 min, side ~20, phone ~2.</li>
-    </ul>
-  </div>
-{/key}
+      {#if nightBlocked.length || moneyBlocked.length || askForBalances}
+        <h3 class="sectionLabel">Not in this plan</h3>
+        <ul class="bullets">
+          {#if nightBlocked.length}{@render blockedList('Night only', nightBlocked)}{/if}
+          {#if moneyBlocked.length}{@render blockedList('Can’t pay yet', moneyBlocked)}{/if}
+          {#if askForBalances}
+            <li>
+              Enter your balances under <button
+                class="linkButton"
+                id="plannerOpenMoney"
+                onclick={() => {
+                  close();
+                  storySection.section = 'money';
+                  showTab('story');
+                }}
+              >
+                Story › Money
+              </button> to check fees.
+            </li>
+          {/if}
+        </ul>
+      {/if}
+      {#if plan.regions.length || plan.story}
+        <ul class="bullets fine">
+          {#if plan.regions.length}<li>Between stops: scan WAiNK targets, flamingos and cards.</li>{/if}
+          <li>Order: timed and closing missables, then payable fees, then valuable stops close together.</li>
+          <li>Times are rough: story ~30 min, side ~20, phone ~2.</li>
+        </ul>
+      {/if}
+    </div>
+  {/key}
+{/if}
 
 <style>
   /* the mission the plan starts from rises in when it changes (a step marked done below) */
@@ -161,7 +182,7 @@
   }
   .numeral {
     font: var(--font-title);
-    color: var(--color-accent);
+    color: var(--color-text-muted);
   }
   .region {
     margin-left: auto;
@@ -172,6 +193,9 @@
     margin: var(--space-5) 0;
     font: var(--font-callout);
     color: var(--color-text-muted);
+  }
+  .empty strong {
+    color: var(--color-text);
   }
   /* a detail line wraps between its pieces ("~20 min ·", "Night: 9 PM–4 AM"), never inside one */
   .piece {

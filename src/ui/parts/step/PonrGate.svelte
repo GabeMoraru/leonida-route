@@ -1,20 +1,34 @@
 <!-- Under a point of no return's ticket, before it is played: the missables still open that it takes away, as rows to
-     check off right here (each one folds away as it is done). With none left it turns calm: safe to go. While any are
+     check off right here (each one folds away as it is done). With none left it turns calm: safe to go. It is loud only once the mission is close or a timed one can be played now. While any are
      open the Done bar is a tear, not a tap (TearStrip). A long list (11 at Welcome to Vice City) shows its first rows
      and folds the rest behind a quiet "N more", so Where and Bring stay near the top. -->
 <script lang="ts">
   import {progressDocument} from '../../../app/progress.svelte.ts';
   import {fold, pulse, rise} from '../../../kit/transitions.ts';
-  import type {Step} from '../../../model/guide.ts';
-  import {isDone, isPassed, isPointOfNoReturn, openMissablesBefore} from '../../../model/story.ts';
+  import {isTimed, type Step} from '../../../model/guide.ts';
+  import {
+    DEADLINE_IS_CLOSE_AT,
+    isAvailable,
+    isDone,
+    isPassed,
+    isPointOfNoReturn,
+    openMissablesBefore,
+    storyStepsUntil,
+  } from '../../../model/story.ts';
   import Icon from '../Icon.svelte';
   import StepRow from '../StepRow.svelte';
+  import WarningStub from './WarningStub.svelte';
 
   let {step}: {step: Step} = $props();
   const gating = $derived(
     isPointOfNoReturn(step) && !isDone(progressDocument.value, step) && !isPassed(progressDocument.value, step),
   );
   const stillOpen = $derived(openMissablesBefore(progressDocument.value, step));
+  const loud = $derived(
+    stillOpen.length > 0 &&
+      (stillOpen.some((open) => isTimed(open) && isAvailable(progressDocument.value, open)) ||
+        storyStepsUntil(progressDocument.value, step) <= DEADLINE_IS_CLOSE_AT),
+  );
   const MISSABLES_SHOWN_FOLDED = 3;
   // folding away a single row saves nothing: a list one longer than the folded length shows whole
   const listFolds = $derived(stillOpen.length > MISSABLES_SHOWN_FOLDED + 1);
@@ -25,73 +39,53 @@
 </script>
 
 {#if gating}
-  <aside transition:fold class={['ponrGate', stillOpen.length ? 'open' : 'clear']} aria-label="Point of no return">
-    <p class="heading">
-      <Icon name={stillOpen.length ? 'warning' : 'check'} />Point of no return
-    </p>
-    {#if stillOpen.length}
-      <p class="count" in:rise={{y: 6}}>
-        <span class="number" {@attach pulse(stillOpen.length)}>{stillOpen.length}</span> still open before this
-      </p>
-      <div class="rows ticket">
-        {#each missablesShown as missable (missable.id)}
-          <div class="row" transition:fold><StepRow step={missable} morph={false} /></div>
-        {/each}
-        {#if listFolds}
-          <button
-            class="moreMissables"
-            id="ponrMoreMissables"
-            aria-expanded={showingEveryMissable}
-            transition:fold
-            onclick={() => (showingEveryMissable = !showingEveryMissable)}
-          >
-            {showingEveryMissable ? 'Fewer missables' : `${stillOpen.length - MISSABLES_SHOWN_FOLDED} more missables`}
-            <span class={['chevron', showingEveryMissable && 'open']} aria-hidden="true">
-              <Icon name="chevronDown" />
-            </span>
-          </button>
-        {/if}
-      </div>
-    {:else}
-      <p class="count" in:rise={{y: 6}}>Nothing left open: safe to go.</p>
-    {/if}
-  </aside>
+  <div transition:fold class="ponrGate">
+    <WarningStub
+      label="Point of no return"
+      icon={stillOpen.length ? 'warning' : 'check'}
+      ink={stillOpen.length ? 'missable' : 'safe'}
+      {loud}
+    >
+      {#if stillOpen.length}
+        <p class="count" in:rise={{y: 6}}>
+          <span class="number" {@attach pulse(stillOpen.length)}>{stillOpen.length}</span> still open before this
+        </p>
+        <div class="rows ticket">
+          {#each missablesShown as missable (missable.id)}
+            <div class="row" transition:fold><StepRow step={missable} morph={false} /></div>
+          {/each}
+          {#if listFolds}
+            <button
+              class="moreMissables"
+              id="ponrMoreMissables"
+              aria-expanded={showingEveryMissable}
+              transition:fold
+              onclick={() => (showingEveryMissable = !showingEveryMissable)}
+            >
+              <span {@attach pulse(stillOpen.length)}>
+                {showingEveryMissable
+                  ? 'Fewer missables'
+                  : `${stillOpen.length - MISSABLES_SHOWN_FOLDED} more missables`}
+              </span>
+              <span class={['chevron', showingEveryMissable && 'open']} aria-hidden="true">
+                <Icon name="chevronDown" />
+              </span>
+            </button>
+          {/if}
+        </div>
+      {:else}
+        <p class="count" in:rise={{y: 6}}>Nothing left open: safe to go.</p>
+      {/if}
+    </WarningStub>
+  </div>
 {/if}
 
 <style>
   .ponrGate {
-    --gate-ink: var(--color-missable);
     margin-top: var(--space-4);
-    padding: var(--space-3) var(--space-4) var(--space-4);
-    border-radius: var(--radius-large);
-    background: color-mix(in srgb, var(--gate-ink) 20%, var(--color-surface));
-    box-shadow: inset 0 0 0 2px var(--gate-ink);
-    transition:
-      background-color var(--duration-base) var(--ease-out),
-      box-shadow var(--duration-base) var(--ease-out),
-      padding var(--duration-base) var(--ease-out);
-  }
-  .ponrGate.clear {
-    --gate-ink: var(--color-success);
-    background: color-mix(in srgb, var(--gate-ink) 9%, var(--color-surface));
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gate-ink) 45%, transparent);
-  }
-  .heading {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-    font: var(--font-serial);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--gate-ink);
-  }
-  .heading :global(svg) {
-    width: 18px;
-    height: 18px;
   }
   .count {
-    margin: var(--space-2) 0 0;
+    margin: 0;
     font: var(--font-headline);
     color: var(--color-text);
   }
@@ -99,7 +93,7 @@
     display: inline-block;
     font: var(--font-serial);
     font-size: var(--font-size-display-l);
-    color: var(--gate-ink);
+    color: var(--warning-ink);
   }
   .rows {
     margin-top: var(--space-3);

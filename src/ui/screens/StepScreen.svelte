@@ -1,5 +1,5 @@
-<!-- One step of the route, opened mid-session to see how to play it: its ticket, what becomes missable, where / bring /
-     approach / tips, where it is (street view or region), reward / trophies, sources, the steps either side, and the
+<!-- One step of the route, opened mid-session to see how to play it: its ticket (who and where), what becomes missable,
+     bring / approach / tips, the walkthrough, the map (street view or region), reward / trophies, sources, the steps either side, and the
      Done bar pinned at the thumb. The list row's title morphs into this screen's title. -->
 <script lang="ts">
   import {untrack} from 'svelte';
@@ -21,15 +21,18 @@
   import StepFooter from '../parts/step/StepFooter.svelte';
   import StepMap from '../parts/step/StepMap.svelte';
   import StepTicket from '../parts/step/StepTicket.svelte';
+  import {TIER_INK} from '../parts/lists/tierInk.ts';
   import {stepScreenTitleTransitionName} from '../parts/transitionNames.ts';
   import {glideOnReflow} from '../parts/glideOnReflow.ts';
 
   let {stepId}: {stepId: string} = $props();
   const step = $derived(stepById(stepId));
-  const where = $derived(toBullets(step.where, {listSeparator: true}));
   const tips = $derived(tipBullets(step.tips));
   const reward = $derived(toBullets(step.reward));
   const trophies = $derived(trophiesForStep(step.id));
+  /** a line never starts with the mark that joins two names (· → +): it stays with the name before it */
+  const title = $derived(maskSpoilers(step.t, step.id).replace(/ (?=[·→+] )/g, '\u00a0'));
+  const LONG_TITLE_CHARACTERS = 36;
   // the large title carries the morph's name only while the push lands: on the way back (pop) it has no partner, so it
   // must slide away with its page instead of staying pinned in the corner
   // one StepScreen per step (App.svelte keys it), so the step's name at mount is the one to morph
@@ -40,24 +43,11 @@
   });
 </script>
 
-<Screen
-  id="step"
-  title={maskSpoilers(step.t, step.id)}
-  largeTitle
-  titleTransitionName={titleMorphName}
-  onback={() => navigator.pop()}
->
-  <div class="column" {@attach glideOnReflow}>
+<Screen id="step" {title} largeTitle titleTransitionName={titleMorphName} onback={() => navigator.pop()}>
+  <div class={['column', title.length > LONG_TITLE_CHARACTERS && 'underLongTitle']} {@attach glideOnReflow}>
     <StepTicket {step} />
     <PonrGate {step} />
     <MissCallout {step} />
-
-    {#if where.items.length}
-      <section>
-        <h2 class="sectionLabel">Where</h2>
-        <Bullets items={where.items} ordered={where.ordered} ownerId={step.id} />
-      </section>
-    {/if}
 
     <BringList {step} />
     <ApproachGrid {step} />
@@ -71,7 +61,7 @@
 
     <Walkthrough id={step.id} coverLaterStills={step.type === 'story'} />
 
-    <!-- after the reading: a 330px map pushed Where / Bring / Tips below the fold -->
+    <!-- after the reading: a 330px map pushed Bring / Tips below the fold -->
     <StepMap {step} />
 
     {#if reward.items.length}
@@ -88,7 +78,7 @@
           {#each trophies as trophy (trophy.id)}
             <li>
               <button class="trophy" onclick={() => navigator.push({screen: 'trophies'})}>
-                <span class={['medal', trophy.tier]}><Icon name="trophy" /></span>
+                <span class="medal" style:--tier-ink={TIER_INK[trophy.tier]}><Icon name="trophy" /></span>
                 <span class="name"><Rich text={trophy.name} ownerId={trophy.id} emphasis={false} /></span>
                 <span class="tier">
                   {trophy.tier}{#if progressDocument.value.trophies[trophy.id]}<Icon name="check" />{/if}
@@ -109,11 +99,17 @@
   /* the title in ticket type: condensed, upper case, balanced over its lines */
   :global(#screen-step .largeTitle) {
     font: var(--font-ticket);
+    /* at the largest text sizes the longest word in a title still fits the narrowest phone, whole */
+    font-size: min(var(--font-size-display-3xl), 14.5vw);
     letter-spacing: var(--tracking-display);
     text-transform: uppercase;
     text-wrap: balance;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     view-transition-class: step-title;
+  }
+  /* a long title steps down a size, so it leaves the ticket under it on the first screen */
+  :global(#screen-step:has(.underLongTitle) .largeTitle) {
+    font-size: min(var(--font-size-display-2xl), 14.5vw);
   }
   /* a tapped title (a row's, a ticket's, the Done bar's) morphs into this one (transitionNames.ts): it flies ahead of the
      page, clipped to its box as it grows from one line to three, and the tapped line swaps for the title in a blink, so
@@ -171,12 +167,8 @@
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    color: var(--color-text-muted);
+    color: var(--tier-ink);
     background: var(--color-surface-raised);
-  }
-  .medal.Gold,
-  .medal.Platinum {
-    color: var(--color-accent);
   }
   .medal :global(svg) {
     width: 18px;

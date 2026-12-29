@@ -15,9 +15,10 @@
   import {glideOnReflow} from '../glideOnReflow.ts';
   import {unfold} from '../unfold.ts';
   import Rich from '../Rich.svelte';
+  import SpoilerLines from './SpoilerLines.svelte';
 
   const currentChapterNumber = $derived(currentStoryStep().chapter ?? 0);
-  const STATE_LABEL = {done: 'Behind you', here: 'You are here', ahead: 'Ahead'} as const;
+  const STATE_LABEL = {done: 'Played', here: 'You are here', ahead: 'Ahead'} as const;
   const chapters = $derived(
     STORY_CHAPTERS.map((chapter) => {
       const storySteps = STORY_STEPS.filter((step) => step.chapter === chapter.n);
@@ -54,7 +55,10 @@
             <span class="name">{chapter.title}</span>
             <span class="sub">
               <span class={['state', state]}>{STATE_LABEL[state]}</span>
-              <span><span class="serial">{state === 'ahead' ? total : `${done}/${total}`}</span> missions</span>
+              <span>
+                <span class="serial">{done ? `${done}/${total}` : total}</span>
+                {total === 1 ? 'mission' : 'missions'}
+              </span>
             </span>
           </span>
           <span class={['chevron', openChapters[chapter.n] && 'open']} aria-hidden="true">
@@ -75,12 +79,9 @@
                 {/each}
               </ul>
             {/if}
-            <p class="label">What happens</p>
-            <ul class="bullets spoiler">
-              {#each toBullets(chapter.spoiler).items as line, lineIndex (lineIndex)}
-                <li><Foil text={line} spoilerKey="chapter:{chapter.n}" /></li>
-              {/each}
-            </ul>
+            <SpoilerLines listKey="chapter:{chapter.n}" lines={toBullets(chapter.spoiler).items}>
+              {#snippet heading()}<p class="label">What happens</p>{/snippet}
+            </SpoilerLines>
             <button
               class="button missions"
               onclick={() => navigator.push({screen: 'chapter', chapterKey: String(chapter.n)})}
@@ -160,15 +161,14 @@
     font-size: var(--font-size-display-l);
     letter-spacing: var(--tracking-display);
     text-transform: uppercase;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .ahead .name {
     color: var(--color-text-muted);
   }
   .sub {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     font: var(--font-footnote);
@@ -213,15 +213,12 @@
     text-transform: uppercase;
     color: var(--color-text-faint);
   }
-  .label:first-child {
+  .inner > .label:first-child {
     margin-top: 0;
   }
   .recap {
     margin: 0;
     font: var(--font-callout);
-  }
-  .spoiler > li::before {
-    background: color-mix(in srgb, var(--ink) 60%, var(--color-text-faint));
   }
   .missions {
     justify-self: start;

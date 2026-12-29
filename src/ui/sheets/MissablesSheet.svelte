@@ -28,7 +28,7 @@
           ? `Closes at ${shortTitle(state.closer)}: that's your current mission`
           : `Closes at ${shortTitle(state.closer)} · ${state.storyStepsAway} ${state.storyStepsAway === 1 ? 'mission' : 'missions'} away`;
       case 'this-mission':
-        return 'Grab it during this mission';
+        return `Only during ${shortTitle(step)}`;
       case 'missed':
         return `Closed at ${shortTitle(state.closer)}`;
       case 'done':
@@ -134,7 +134,6 @@
   }
   .note {
     font: var(--font-footnote);
-    color: color-mix(in srgb, var(--color-background) 72%, transparent);
   }
   .none {
     margin: 0 0 var(--space-4);

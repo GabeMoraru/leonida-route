@@ -1,5 +1,5 @@
 <!-- The step's ticket under its title: the chapter's ink band (chapter · group, serial number), who plays it, what kind
-     of step it is, whether it is where the story stands ("You are here", or I'm here to move it), and a DONE stamp once
+     of step it is and where it happens (so a glance answers "who and where" on the smallest phone), whether it is where the story stands ("You are here", or I'm here to move it), and a DONE stamp once
      it is marked done (the screen's Done bar at the thumb marks it). -->
 <script lang="ts">
   import {chapterInk} from '../chapterInk.ts';
@@ -16,11 +16,14 @@
     type Step,
   } from '../../../model/guide.ts';
   import {isPassed} from '../../../model/story.ts';
+  import {toBullets} from '../../../model/text.ts';
   import Icon from '../Icon.svelte';
+  import Bullets from './Bullets.svelte';
   import {backOut} from 'svelte/easing';
   import {fade} from 'svelte/transition';
 
   let {step}: {step: Step} = $props();
+  const where = $derived(toBullets(step.where, {listSeparator: true}));
   const chapter = $derived(chapterOfGroup(step.g));
   const ink = $derived(chapterInk(chapter.number));
   // the group's name only where it adds to the chapter's and the mission's (a group named after either repeats it)
@@ -48,7 +51,7 @@
 
 <article class="stepTicket ticket" style:--ink={ink}>
   <header class="band guilloche">
-    <span class="where">
+    <span class="chapterAndGroup">
       <span class="chapter">{chapter.title}</span>{#if groupName}<span class="groupName">{groupName}</span>{/if}
     </span>
     <span class="serial number">
@@ -62,17 +65,19 @@
     {#if isStory && here}<span class="tag here" in:popIn out:popOut><Icon name="pin" />You are here</span>{/if}
     {#if passed}<span class="tag">Passed</span>{/if}
     {#if step.unv}<span class="tag">Unverified</span>{/if}
-  </div>
-
-  <!-- a done mission is no place to move the story back to (Undo is); and Done never reflows the ticket it stamps -->
-  {#if isStory && !here && !done}
-    <div class="actions" out:popOut>
-      <button class="button hereButton" id="setStoryStep" in:popIn onclick={() => setStoryStep(step.id)}>
+    <!-- a done mission is no place to move the story back to (Undo is) -->
+    {#if isStory && !here && !done}
+      <button class="button hereButton" id="setStoryStep" in:popIn out:popOut onclick={() => setStoryStep(step.id)}>
         <Icon name="pin" />I'm here
       </button>
+    {/if}
+  </div>
+
+  {#if where.items.length}
+    <div class="where">
+      <h2 class="sectionLabel">Where</h2>
+      <Bullets items={where.items} ordered={where.ordered} ownerId={step.id} />
     </div>
-  {:else}
-    <div class="actionsGap"></div>
   {/if}
 
   {#if done}
@@ -97,7 +102,7 @@
     padding: var(--space-2) var(--space-4);
     color: var(--color-text);
   }
-  .where {
+  .chapterAndGroup {
     display: grid;
     gap: 3px;
     min-width: 0;
@@ -124,18 +129,28 @@
   .of {
     color: var(--color-text-muted);
   }
+  /* as tall as its button, so moving "I'm here" or stamping the ticket never reflows it */
   .facts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px var(--space-2);
-    padding: var(--space-3) var(--space-4) 0;
+    min-height: var(--tap-min);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    box-sizing: content-box;
   }
-  .actions {
-    padding: var(--space-3) var(--space-4) var(--space-4);
+  .hereButton {
+    min-height: var(--tap-min);
+    margin-left: auto;
+    padding: 0 var(--space-4);
+    font: var(--font-callout);
+    font-weight: 600;
   }
-  .actionsGap {
-    height: var(--space-4);
+  .where {
+    padding: 0 var(--space-4) var(--space-4);
+  }
+  .where .sectionLabel {
+    margin-top: 0;
   }
   .hereButton :global(svg) {
     width: 18px;

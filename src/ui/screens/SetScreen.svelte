@@ -1,19 +1,22 @@
 <!-- One collectible set: found/target in big serial numerals, what 100% needs, reward and tips as bullets, the map
-     layer switch, one search, then the items grouped by region (first-appearance order), 60 at a time. -->
+     layer switch, one search, then the items grouped by region (first-appearance order), 60 at a time. A region with
+     something left opens the map over it. -->
 <script lang="ts">
   import {lazyData, loadCollectibles} from '../../app/lazyData.svelte.ts';
   import {navigator} from '../../app/navigation.svelte.ts';
   import {progressDocument} from '../../app/progress.svelte.ts';
-  import {pulse, rise} from '../../kit/transitions.ts';
+  import {popIn, popOut, pulse, rise} from '../../kit/transitions.ts';
   import Screen from '../../kit/ui/Screen.svelte';
   import {COLLECTIBLE_PAGE_SIZE, countFound, groupByRegion, pageOfItems} from '../../model/checklists.ts';
   import {toBullets} from '../../model/text.ts';
+  import Icon from '../parts/Icon.svelte';
   import Rich from '../parts/Rich.svelte';
   import Walkthrough from '../parts/Walkthrough.svelte';
   import CollectibleRow from '../parts/lists/CollectibleRow.svelte';
   import SetMapCard from '../parts/lists/SetMapCard.svelte';
   import SearchField from '../parts/lists/SearchField.svelte';
   import TallyHeader from '../parts/lists/TallyHeader.svelte';
+  import {showUnfoundOnMap} from '../parts/lists/showUnfoundOnMap.ts';
 
   let {setId}: {setId: string} = $props();
   void loadCollectibles();
@@ -32,7 +35,8 @@
   const shownRegions = $derived(
     page.regions.map((region) => {
       const regionItems = itemsByRegion.get(region.region) ?? region.items;
-      return {...region, found: countFound(progressDocument.value.found, regionItems), total: regionItems.length};
+      const unfound = regionItems.filter((item) => !progressDocument.value.found[item.id]);
+      return {...region, unfound, found: regionItems.length - unfound.length, total: regionItems.length};
     }),
   );
 
@@ -71,7 +75,7 @@
   {:else if !set}
     <p class="quiet">This set isn't in the guide any more.</p>
   {:else}
-    <TallyHeader value={found} target={collectibles.targetOf(set)} verb="found" {facts} />
+    <TallyHeader value={found} target={collectibles.targetOf(set)} verb="found" {facts} symbol={set.id} />
 
     {#if rewardBullets.length}
       <h2 class="sectionLabel">Reward</h2>
@@ -97,14 +101,29 @@
 
     {#each shownRegions as region (region.region)}
       <section class="region" in:rise>
-        <h3 class="sectionLabel regionLabel">
-          {region.region}<span
-            class={['count', region.found === region.total && 'complete']}
-            {@attach pulse(region.found)}
-          >
-            {region.found}/{region.total}
+        <div class="regionHead">
+          <h3 class="sectionLabel regionLabel">
+            {region.region}<span
+              class={['count', region.found === region.total && 'complete']}
+              {@attach pulse(region.found)}
+            >
+              {region.found}/{region.total}
+            </span>
+          </h3>
+          <span class="mapSlot">
+            {#if region.unfound.length}
+              <button
+                class="regionMap"
+                aria-label="Show what is left in {region.region} on the map"
+                in:popIn
+                out:popOut
+                onclick={() => showUnfoundOnMap(set.id, region.unfound)}
+              >
+                <Icon name="map" />
+              </button>
+            {/if}
           </span>
-        </h3>
+        </div>
         <div class="ticket">
           {#each region.items as item (item.id)}
             <div class="rowWrap" in:rise>
@@ -148,8 +167,38 @@
     content-visibility: auto;
     contain-intrinsic-size: auto 300px;
   }
+  .regionHead {
+    display: flex;
+    align-items: center;
+    min-height: var(--tap-min);
+    margin-top: var(--space-3);
+  }
   .regionLabel {
-    margin-top: var(--space-4);
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+  /* in the rows' map column: the region's map button stands over theirs. The slot stays when the button goes, so the
+     count keeps its place */
+  .mapSlot {
+    flex: none;
+    width: var(--tap-min);
+    margin-left: var(--space-2);
+  }
+  .regionMap {
+    display: grid;
+    place-items: center;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-small);
+    color: var(--color-text-muted);
+    background: transparent;
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  .regionMap:active {
+    background: var(--color-surface-pressed);
   }
   .count.complete {
     color: var(--color-success);

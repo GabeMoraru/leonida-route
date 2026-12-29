@@ -1,4 +1,4 @@
-<!-- The Story tab: the whole story at a glance in four sections behind one segmented control: the chapters so far
+<!-- The Story tab: the whole story at a glance in four sections behind one segmented control: the recap so far
      (and the cast), the best-ending tracker, money, and the cheat sheet. -->
 
 <script lang="ts">
@@ -54,17 +54,18 @@
         {#if picked.section === 'story'}
           <h2 class="sectionLabel">Previously on…</h2>
           <ChapterTimeline />
-          <h2 class="sectionLabel">Cast</h2>
-          <FoldCard title="Who's who" count={CHARACTERS.length} id="cast">
-            <dl class="cast">
-              {#each CHARACTERS as character (character.name)}
-                <div class="person">
-                  <dt>{character.name}</dt>
-                  <dd>{character.role}</dd>
-                </div>
-              {/each}
-            </dl>
-          </FoldCard>
+          <div class="ticket castTicket" {@attach glideOnReflow}>
+            <FoldCard title="Who's who" count={CHARACTERS.length} id="cast">
+              <dl class="cast">
+                {#each CHARACTERS as character (character.name)}
+                  <div class="person">
+                    <dt>{character.name}</dt>
+                    <dd>{character.role}</dd>
+                  </div>
+                {/each}
+              </dl>
+            </FoldCard>
+          </div>
         {:else if picked.section === 'ending'}
           <EndingTracker onEditMoney={() => pick('money')} />
         {:else if picked.section === 'money'}
@@ -80,12 +81,17 @@
 <style>
   .picker {
     position: relative;
+    grid-auto-columns: minmax(0, 1fr);
     margin-bottom: var(--space-2);
   }
   .picker button {
     position: relative;
     z-index: 1;
+    min-width: 0;
     min-height: 44px;
+    padding: 0;
+    /* four words side by side: large text grows only as far as they fit */
+    font-size: min(var(--font-size-callout), 5.4vw);
   }
   /* the thumb glides under the picked segment instead of each button lighting up */
   .picker button[aria-checked='true'] {
@@ -114,6 +120,9 @@
   .section {
     grid-area: 1 / 1;
     min-width: 0;
+  }
+  .castTicket {
+    margin-top: var(--space-6);
   }
   .cast {
     margin: 0;

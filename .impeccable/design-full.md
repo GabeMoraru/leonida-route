@@ -329,9 +329,11 @@ CSS borders. Perforation (`--perforation`, `.perforation`): a 6px row of punched
 - **Tear strip** (`TearStrip.svelte`): stands in for Mark done (on the Up next ticket and the Done bar) on a point of
   no return with missables open. A coral stub (point of no return ink) on a paper of its own, a perforation of holes, a round
   knob and three beckoning chevrons; dragged past 60% it rips off. A tap opens Not yet / Tear off (coral).
-- **Point of no return gate** (`PonrGate.svelte`): under the step's ticket, a coral box (20% coral wash, 2px coral
-  inset rule) headed in tracked serial caps, the open count in display numerals, and the open missables as rows (three,
-  then a quiet "N more"). With none open it calms to a lime hairline: "Nothing left open: safe to go."
+- **Point of no return gate** (`PonrGate.svelte`): under the step's ticket, a warning ticket
+  (`WarningStub.svelte`: a coral-inked stub over a perforation on dark stock; near its deadline the stub prints solid
+  coral and the ticket takes a 20% wash) with the open count in display numerals and the open missables as rows (three,
+  then a quiet "N more"). With none open the stub turns lime: "Nothing left open: safe to go." A step's own missable
+  note (`MissCallout.svelte`) is the same ticket.
 - **Way ahead** (`MapWayAhead.svelte`): on the map, a line in Up next's chapter ink cased in stock through the next
   pins in play order, ending at a coral perforated ring on the point of no return.
 - **Map key** (Layers drawer, `MapLayersPanel.svelte`): two lines of small swatches with labels: the chapter inks, then

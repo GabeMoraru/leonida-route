@@ -87,6 +87,9 @@ export function closesSoon(progress: StoryProgress, step: Step) {
 export const storyStepsUntil = (progress: StoryProgress, target: Step) =>
   STORY_STEPS.filter((step) => step.index >= storyStepOf(progress).index && step.index < target.index).length;
 
+/** this few story missions before a deadline, its warning turns loud */
+export const DEADLINE_IS_CLOSE_AT = 3;
+
 /** playable right now (approximately): the current mission, side content the story has reached, any-time groups */
 export function isAvailable(progress: StoryProgress, step: Step) {
   if (isDone(progress, step) || isClosed(progress, step)) return false;
@@ -132,7 +135,6 @@ const timedFirstThenRouteOrder = (a: Step, b: Step) => timedRank(a) - timedRank(
 export const urgentMissables = (progress: StoryProgress): Step[] =>
   STEPS.filter((step) => closesSoon(progress, step)).sort(timedFirstThenRouteOrder);
 
-const CLOSE_STORY_STEPS = 3;
 /** worth raising the voice for: open missables with the next point of no return at most three missions away, or a timed
     one that can be played right now. Any earlier, the missables are only worth a mention. */
 export function deadlineIsClose(progress: StoryProgress): boolean {
@@ -140,7 +142,7 @@ export function deadlineIsClose(progress: StoryProgress): boolean {
   const pointOfNoReturn = nextPointOfNoReturn(progress);
   if (!urgent.length || !pointOfNoReturn) return false;
   return (
-    storyStepsUntil(progress, pointOfNoReturn) <= CLOSE_STORY_STEPS ||
+    storyStepsUntil(progress, pointOfNoReturn) <= DEADLINE_IS_CLOSE_AT ||
     urgent.some((step) => isTimed(step) && isAvailable(progress, step))
   );
 }

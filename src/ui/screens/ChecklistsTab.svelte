@@ -1,6 +1,5 @@
-<!-- The Checklists tab: the 100% readout (trophies, sets complete, gang operations), then the collectible sets as play
-     spots on a ticket (the 20 card sets folded into one Cards spot that unfolds them), then the doors to the trophy list
-     and the gang operations. The 1,215 collectibles load as their own chunk on first visit; skeleton spots hold their
+<!-- The Checklists tab: the 100% readout, which is also the door to the trophy list and the gang operations, then the
+     collectible sets as play spots on a ticket (the card sets folded into one Cards spot that unfolds them). The 1,215 collectibles load as their own chunk on first visit; skeleton spots hold their
      place until then. -->
 <script module lang="ts">
   /** the card sets stay unfolded while the app is open: back from a card set lands on the list it was opened from */
@@ -14,8 +13,6 @@
   import {fold, reveal as revealList} from '../../kit/transitions.ts';
   import Screen from '../../kit/ui/Screen.svelte';
   import {countFound} from '../../model/checklists.ts';
-  import {GANG_STEPS, TROPHIES} from '../../model/guide.ts';
-  import {countDone} from '../../model/story.ts';
   import HundredPercentStrip from '../parts/lists/HundredPercentStrip.svelte';
   import PlaySpotRow from '../parts/lists/PlaySpotRow.svelte';
 
@@ -39,15 +36,13 @@
   const cardsFound = $derived(cardSets.reduce((sum, each) => sum + each.found, 0));
   const cardsTotal = $derived(cardSets.reduce((sum, each) => sum + each.target, 0));
   const setsComplete = $derived(sets ? sets.filter((each) => each.found >= each.target).length : null);
-  const trophiesEarned = $derived(TROPHIES.filter((trophy) => progressDocument.value.trophies[trophy.id]).length);
-  const gang = $derived(countDone(progressDocument.value, GANG_STEPS));
   const openSet = (setId: string) => navigator.push({screen: 'set', setId});
 </script>
 
 {#snippet spotRows(list: NonNullable<typeof sets>)}
   {#each list as { set, name, found, target }, index (set.id)}
     {#if index}<div class="perforation" aria-hidden="true"></div>{/if}
-    <PlaySpotRow rowId="set-{set.id}" {name} {found} {target} onopen={() => openSet(set.id)} />
+    <PlaySpotRow rowId="set-{set.id}" symbol={set.id} {name} {found} {target} onopen={() => openSet(set.id)} />
   {/each}
 {/snippet}
 
@@ -61,6 +56,7 @@
       <div class="perforation" aria-hidden="true"></div>
       <PlaySpotRow
         rowId="cards"
+        symbol="cards"
         name="Cards · {cardSets.length} sets"
         found={cardsFound}
         target={cardsTotal}
@@ -84,25 +80,6 @@
       {/each}
     </div>
   {/if}
-
-  <h2 class="sectionLabel">Trophies and gang ops</h2>
-  <div class="ticket">
-    <PlaySpotRow
-      rowId="trophies"
-      name="Trophy list"
-      found={trophiesEarned}
-      target={TROPHIES.length}
-      onopen={() => navigator.push({screen: 'trophies'})}
-    />
-    <div class="perforation" aria-hidden="true"></div>
-    <PlaySpotRow
-      rowId="gangOperations"
-      name="Gang operations"
-      found={gang.done}
-      target={gang.total}
-      onopen={() => navigator.push({screen: 'chapter', chapterKey: 'any'})}
-    />
-  </div>
 </Screen>
 
 <style>
