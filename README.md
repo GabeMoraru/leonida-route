@@ -30,6 +30,7 @@ npm run dev                      # dev server (?fresh forgets this app's saves);
 npm run check                    # ESLint, Prettier, svelte-check, production build, at once
 npm test                         # every test/*.js; one: node test/taps.js
 npm run test:quick               # all but the two tap crawlers
+CRAWL_SCENES=map,step node test/taps.js   # one crawler, only the scenes you changed (test/support/scenes.js)
 npm run assets                   # icons and launch screens from brand/icon.svg and app.config.ts
 npm run poster-tiles             # the map poster's WebP tiles from brand/leonida-map.jpg (needs cwebp)
 npm run create-app -- --help     # turn a copy of the base into a new app
