@@ -57,7 +57,11 @@ export const appUrl = async () => {
     for suites that never look at a 3D scene. */
 export const launch = ({webgl = true} = {}) =>
   chromium.launch({
-    args: webgl ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : ['--disable-gpu', '--disable-webgl'],
+    args: [
+      ...(webgl ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : ['--disable-gpu', '--disable-webgl']),
+      // a walkthrough's stills and player (Walkthrough.svelte) come from YouTube: no test waits on its servers
+      '--host-resolver-rules=MAP *.ytimg.com ~NOTFOUND, MAP *.youtube-nocookie.com ~NOTFOUND',
+    ],
   });
 
 /** A page sized like `phone` (IPHONES), with touch and the given reduced-motion preference. */

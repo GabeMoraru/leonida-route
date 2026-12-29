@@ -20,10 +20,11 @@ const UNUSED_ASSET_KEEP_MS = 30 * 864e5,
 // on a weak signal a launch shows the last copy instead of a blank screen
 const NAVIGATION_TIMEOUT_MS = 2500;
 
-self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(cacheLoaded(PRECACHE_FILES.map((file) => new URL(file, self.registration.scope).href)));
-});
+// no skipWaiting: taking over ends the old worker, and a launch it was still answering on a slow network never loads
+// (seen in Chromium). A new worker has cached its build by then and takes over once the app is closed.
+self.addEventListener('install', (event) =>
+  event.waitUntil(cacheLoaded(PRECACHE_FILES.map((file) => new URL(file, self.registration.scope).href))),
+);
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 /** inside this app: same origin and under this worker's scope (the folder sw.js is served from) */

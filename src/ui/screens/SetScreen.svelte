@@ -9,6 +9,7 @@
   import {COLLECTIBLE_PAGE_SIZE, countFound, groupByRegion, pageOfItems} from '../../model/checklists.ts';
   import {toBullets} from '../../model/text.ts';
   import Rich from '../parts/Rich.svelte';
+  import Walkthrough from '../parts/Walkthrough.svelte';
   import CollectibleRow from '../parts/lists/CollectibleRow.svelte';
   import SetMapCard from '../parts/lists/SetMapCard.svelte';
   import SearchField from '../parts/lists/SearchField.svelte';
@@ -84,6 +85,8 @@
         {#each tipBullets as bullet, index (index)}<li><Rich text={bullet} ownerId={set.id} /></li>{/each}
       </ul>
     {/if}
+
+    <Walkthrough id={set.id} />
 
     <SetMapCard setId={set.id} />
 

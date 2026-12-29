@@ -15,7 +15,7 @@ export const GROUPS = [
   ['test/taps.js'],
   ['test/motion.js'],
   ['test/build.js', 'test/assets.js', 'test/model.js', 'test/conventions.js', 'test/docs.js'],
-  ['test/stage.js', 'test/takeBack.js', 'test/formerSlug.js'],
+  ['test/stage.js', 'test/takeBack.js', 'test/formerSlug.js', 'test/walkthrough.js'],
   ['test/mobile.js', 'test/install.js'],
 ];
 
