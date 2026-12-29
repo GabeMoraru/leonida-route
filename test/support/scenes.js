@@ -77,7 +77,11 @@ export function showScene(name) {
           navigator.resetTo(tab('map'));
           whenKeyShows();
         };
-        const whenKeyShows = () => (document.querySelector('#mapKey') ? resolve(name) : setTimeout(whenKeyShows, 30));
+        // the key shows as the flight lands, the pins are laid out for the new zoom a frame later: until then they carry
+        // a counter-scale, and on a busy machine the crawlers measured them off screen
+        const pinsLaidOut = () => [...document.querySelectorAll('.pins .slot')].every((slot) => !slot.style.transform);
+        const whenKeyShows = () =>
+          document.querySelector('#mapKey') && pinsLaidOut() ? resolve(name) : setTimeout(whenKeyShows, 30);
         openOnceGone();
       });
     case 'lists':
