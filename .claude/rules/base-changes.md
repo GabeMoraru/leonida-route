@@ -34,3 +34,6 @@ these, so merge by hand. One line per change: add yours at the end.
 - `deploy.yml` names the Pages artifact per run attempt (a re-run of a failed deploy found two and refused).
 - Base tests adapted to this app: `test/stage.js` (the celebration's scene), `test/build.js` (offline Checklists, a
   chapter screen across a deploy), `test/motion.js` (edge swipe on a chapter). Re-adapt them after `npm run sync-base`.
+- `screenPlace.ts` (new) with `navigation.svelte.ts` and `motion.ts` (`viewTransition` takes `onShown`): Back returns to the scroll position and focuses the control that opened the screen; a push focuses the new screen's title.
+- `Screen.svelte`: a `<main>`, the page title, `rootTitle` (a tab's title on the row of its actions) and `scroll-padding` (`--foot-bar` for a screen with a bar of its own at the foot), so a focused control is never under a bar.
+- `TopBar.svelte`: solid stock fading out at its foot instead of a blur (cheaper to scroll, no ghost text).

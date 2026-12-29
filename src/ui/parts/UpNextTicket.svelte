@@ -1,6 +1,7 @@
 <!-- The ticket for the one thing to do next: chapter band, step number, title, who and where, and the main action.
-     Marking it done slams a DONE stamp onto the ticket, tears it off along its perforation, and the next ticket rises
-     into the same place (the torn one leaves the flow, so what follows slides only by the difference in height). -->
+     Marking it done slams a DONE stamp onto the ticket and tears it out along its perforation (tearTicketOff.ts), and
+     the next ticket is lying underneath (the torn one leaves the flow, so what follows slides only by the difference in
+     height). -->
 <script lang="ts">
   import {chapterInk} from './chapterInk.ts';
   import {progressDocument, setStepDone} from '../../app/progress.svelte.ts';
@@ -14,7 +15,8 @@
   import UpNextFace from './UpNextFace.svelte';
   import Icon from './Icon.svelte';
   import {stampLands} from './stampLands.ts';
-  import {openStepFromTitle, takeKeepGoingName} from './transitionNames.ts';
+  import {tearTicketOff, TEAR_MS} from './tearTicketOff.ts';
+  import {takeKeepGoingName} from './transitionNames.ts';
 
   let {step, onstamped}: {step: Step; /** the ticket just torn off, marked done */ onstamped: (step: Step) => void} =
     $props();
@@ -29,15 +31,16 @@
   // the first ticket arrives with its screen; each one after rises into the place of the one torn off
   let firstTicketShown = false;
 
-  // the ticket rising into place, if one is: a queued stamp waits for it to land
+  // the ticket settling into place, if one is: a queued stamp waits for it to land
   let arrival: Animation | undefined;
 
   const currentTicket = () => stack.querySelector<HTMLElement>('.upNext:not([inert])');
 
-  // a ticket brought back by Undo while it was tearing off is the same element, still stamped: clean it
+  // a ticket brought back while it was tearing off (Undo) is the same element, still stamped and in pieces: mend it
   $effect(() => {
     void step.id;
-    for (const stamp of currentTicket()?.querySelector('.stamp')?.getAnimations() ?? []) stamp.cancel();
+    for (const piece of currentTicket()?.querySelectorAll('.stamp, .ticketBody, .ticketStub, .fleck') ?? [])
+      for (const animation of piece.getAnimations()) animation.cancel();
   });
 
   /** the stamp slams down, the ticket takes the hit and, as it settles, tears off for the next one (about 0.5 s) */
@@ -55,55 +58,46 @@
     if (queuedStamps === 0) return;
     queuedStamps--;
     await tick();
-    // set by the next ticket's riseIntoPlace during the tick
+    // set by the next ticket's settleIntoPlace during the tick
     await (arrival as Animation | undefined)?.finished;
     if (currentTicket()) void stampDone();
   }
 
-  /** a ticket after the first rises into place; under reduced motion it fades up from 0.3 */
-  const riseIntoPlace = (ticket: HTMLElement) => {
+  /** a ticket after the first was lying under the one torn off: it settles up into place */
+  const settleIntoPlace = (ticket: HTMLElement) => {
     if (firstTicketShown)
-      arrival = arrive(
-        ticket,
-        [
-          {opacity: 0, transform: 'translateY(36px)'},
-          {opacity: 1, transform: 'none'},
-        ],
-        {
-          duration: DURATION.base,
-          easing: EASE.out,
-        },
-      );
+      arrival = arrive(ticket, [{transform: 'translateY(8px) scale(0.965)'}, {transform: 'none'}], {
+        duration: DURATION.slow,
+        easing: EASE.out,
+      });
     firstTicketShown = true;
   };
 
-  /** exit: the ticket tears off upward along its perforation, out of the stack's flow (the next one takes its place
-      at once, so what follows slides by the difference in height only: .upNext[inert]); under reduced motion it goes
-      at once */
-  const tearAway = (_ticket: Element): TransitionConfig => {
+  /** exit: the ticket is torn out of the book, out of the stack's flow (the next one takes its place at once, so what
+      follows slides by the difference in height only: .upNext[inert]); under reduced motion it goes at once */
+  const tearAway = (ticket: Element): TransitionConfig => {
     if (reducedMotion.matches) return {duration: 0};
-    return {
-      duration: DURATION.base,
-      easing: (t) => t * t,
-      css: (_t, u) =>
-        `opacity:${1 - u ** 3};transform:translateY(${-46 * u}px) rotate(${-4 * u}deg);transform-origin:0 0;filter:blur(${u * 2}px)`,
-    };
+    tearTicketOff(ticket as HTMLElement);
+    // the ticket itself only waits for its pieces, on the same clock as they fly (a real animation, not a timer)
+    return {duration: TEAR_MS, css: () => 'pointer-events:none'};
   };
 </script>
 
 <div class="stack" bind:this={stack}>
   {#key step.id}
     <article
-      class="ticket upNext"
+      class="ticket stubTicket upNext"
       style:--ink={chapterInk(chapter.number)}
       data-step={step.id}
-      {@attach riseIntoPlace}
+      {@attach settleIntoPlace}
       {@attach takeKeepGoingName}
       out:tearAway
     >
-      <span class="stamp stampInk" aria-hidden="true">Done</span>
-      <UpNextFace {step} {miss} />
-      <div class="actions">
+      <div class="ticketBody">
+        <UpNextFace {step} {miss} />
+        <span class="stamp stampInk" aria-hidden="true">Done</span>
+      </div>
+      <div class="ticketStub actions">
         {#if stillOpenBefore}
           <TearStrip id="markUpNextDone" openCount={stillOpenBefore} onTorn={stampDone} />
         {:else}
@@ -111,15 +105,6 @@
             <Icon name="check" />Mark done
           </button>
         {/if}
-        <button
-          class="button details"
-          id="openUpNext"
-          aria-label="Open step"
-          onclick={(event) =>
-            openStepFromTitle(event.currentTarget.closest('.upNext')?.querySelector('.title'), step.id)}
-        >
-          <Icon name="chevron" />
-        </button>
       </div>
     </article>
   {/key}
@@ -129,12 +114,12 @@
   .stack {
     position: relative;
     display: grid;
-    margin-bottom: var(--space-3);
+    margin-bottom: calc(var(--space-3) + 6px);
   }
   .upNext {
     grid-area: 1 / 1;
   }
-  /* torn off (Svelte makes a leaving element inert): out of the flow, over the next ticket rising underneath. Not an
+  /* torn off (Svelte makes a leaving element inert): out of the flow, over the next ticket lying underneath. Not an
      inline style: an Undo during the tear brings this same element back, and it must take its place again */
   .upNext:global([inert]) {
     position: absolute;
@@ -154,16 +139,29 @@
     pointer-events: none;
     mask-image: repeating-radial-gradient(circle at 30% 40%, black 0 2px, rgb(0 0 0 / 0.78) 2px 3px);
   }
+  .ticketBody {
+    position: relative;
+  }
   .actions {
-    display: flex;
-    gap: var(--space-2);
-    padding: 0 var(--space-4) var(--space-4);
+    display: grid;
   }
-  .markDone {
-    flex: 1;
+  /* the next tickets in the book, showing under this one's foot */
+  .stack::before {
+    content: '';
+    position: absolute;
+    inset: auto var(--space-2) -6px;
+    height: 24px;
+    border-radius: 0 0 var(--radius-large) var(--radius-large);
+    background: var(--color-surface-raised);
   }
-  .details {
-    width: 56px;
-    padding: 0;
+  /* paper thrown from the holes (tearTicketOff.ts) */
+  .upNext :global(.fleck) {
+    position: absolute;
+    z-index: 3;
+    width: 5px;
+    height: 4px;
+    border-radius: var(--radius-2xs);
+    background: var(--color-text);
+    pointer-events: none;
   }
 </style>

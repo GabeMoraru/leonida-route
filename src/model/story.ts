@@ -132,6 +132,19 @@ const timedFirstThenRouteOrder = (a: Step, b: Step) => timedRank(a) - timedRank(
 export const urgentMissables = (progress: StoryProgress): Step[] =>
   STEPS.filter((step) => closesSoon(progress, step)).sort(timedFirstThenRouteOrder);
 
+const CLOSE_STORY_STEPS = 3;
+/** worth raising the voice for: open missables with the next point of no return at most three missions away, or a timed
+    one that can be played right now. Any earlier, the missables are only worth a mention. */
+export function deadlineIsClose(progress: StoryProgress): boolean {
+  const urgent = urgentMissables(progress);
+  const pointOfNoReturn = nextPointOfNoReturn(progress);
+  if (!urgent.length || !pointOfNoReturn) return false;
+  return (
+    storyStepsUntil(progress, pointOfNoReturn) <= CLOSE_STORY_STEPS ||
+    urgent.some((step) => isTimed(step) && isAvailable(progress, step))
+  );
+}
+
 export const isPointOfNoReturn = (step: Step) => POINTS_OF_NO_RETURN.includes(step);
 
 /**

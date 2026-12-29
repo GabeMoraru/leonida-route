@@ -12,6 +12,7 @@ import {normalizePreferences, normalizeProgress, readBackup} from '../src/model/
 import {STREET_VIEWS} from '../src/model/streetviews.ts';
 import {
   FIRST_STORY_STEP,
+  deadlineIsClose,
   isAvailable,
   isClosed,
   isPassed,
@@ -64,6 +65,11 @@ assert.equal(legacy.progress.done['bayside-sweep'], 0, 'a done mark without a ti
 assert.equal(legacy.progress.money.checking, 7000);
 assert.throws(() => readBackup('{"nope": 1}'), /no done steps/);
 assert.throws(() => readBackup('not json'), /isn't JSON/);
+assert.equal(
+  normalizeProgress({done: legacy.progress.done}).done['bayside-sweep'],
+  0,
+  'a mark without a time survives being saved and read again',
+);
 const garbage = normalizeProgress({done: {'no-such-step': 5}, storyStepId: 'bayside-sweep', found: 'x'});
 assert.deepEqual(garbage.done, {}, 'unknown steps are dropped');
 assert.equal(garbage.storyStepId, 'prologue', 'a non-story pointer falls back to the first mission');
@@ -102,6 +108,8 @@ assert.deepEqual(
   'a done point of no return gates nothing',
 );
 // at Sunset, Chapter 3's Naked Gene (it closes at Sunset) is behind the player yet still open: Up next skips it
+assert.ok(!deadlineIsClose({done: {}, storyStepId: 'wtvc'}), 'far from the point of no return, nothing timed yet');
+assert.ok(deadlineIsClose({done: {}, storyStepId: 'cartel-heist'}), 'at the point of no return with missables open');
 const atSunset = {done: {}, storyStepId: 'sunset'};
 assert.ok(
   openMissablesBefore(atSunset, STEP_BY_ID.get('sunset')).some((step) => step.id === 'naked-gene'),

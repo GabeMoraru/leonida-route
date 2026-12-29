@@ -1,4 +1,4 @@
-<!-- A chapter is finished: ticket stubs in its ink rain down (a 3D scene), the chapter title is stamped COMPLETE, and
+<!-- A chapter (or, chapter 'route', the whole route) is finished: ticket stubs in its ink rain down (a 3D scene), the chapter title is stamped COMPLETE, and
      the hand-off names the next mission and the missables before the next point of no return (no outcomes). Keep
      going grows into that mission's Up next ticket on the Route tab (a shared-element View Transition). -->
 <script lang="ts">
@@ -12,11 +12,12 @@
   import {chapterTitle} from '../../model/storyArc.ts';
   import {keepGoingIntoUpNextTicket} from '../parts/transitionNames.ts';
 
-  let {chapter}: {chapter: number} = $props();
-  const title = $derived(chapterTitle(chapter) ?? 'Chapter ' + chapter);
+  let {chapter}: {chapter: number | 'route'} = $props();
+  const wholeRoute = $derived(chapter === 'route');
+  const title = $derived(chapter === 'route' ? 'Leonida is yours' : (chapterTitle(chapter) ?? 'Chapter ' + chapter));
   const upNext = $derived(nextUp(progressDocument.value));
   const missablesAhead = $derived(missablesBeforeNextPointOfNoReturn(progressDocument.value));
-  const ink = $derived(chapterInk(chapter));
+  const ink = $derived(chapterInk(chapter === 'route' ? null : chapter));
   const tally = $derived.by(() => {
     const chapterEntry = CHAPTERS.find((each) => each.number === chapter);
     return countDone(progressDocument.value, chapterEntry ? stepsOfChapter(chapterEntry) : []);
@@ -35,8 +36,9 @@
       <h1 class="title" in:rise={{delay: 250}}>{title}</h1>
       <p class="stamp stampInk" in:rise={{delay: 450, y: -24}}>Complete</p>
       <p class="tally" in:rise={{delay: 600}}>
-        <span class="serial">{tally.done}/{tally.total}</span> steps this chapter ·
-        <span class="serial">{doneOverall}/{STEPS.length}</span> overall
+        {#if !wholeRoute}<span class="serial">{tally.done}/{tally.total}</span> steps this chapter ·{/if}
+        <span class="serial">{doneOverall}/{STEPS.length}</span>
+        {wholeRoute ? 'steps done' : 'overall'}
       </p>
       {#if upNext}<p class="next" in:rise={{delay: 700}}>
           Next: <strong>{shortTitle(upNext)}</strong>{#if missablesAhead}<span class="missablesAhead">
@@ -49,7 +51,7 @@
         in:rise={{delay: 800}}
         onclick={(event) => keepGoingIntoUpNextTicket(event.currentTarget)}
       >
-        Keep going
+        {wholeRoute ? 'Back to the route' : 'Keep going'}
       </button>
     </div>
   </div>

@@ -214,21 +214,6 @@
           "oklch(from var(--color-lucia) 0.95 calc(c * 0.5) h)"
         ]
       },
-      "secret-violet": {
-        "role": "tertiary",
-        "displayName": "Secret Violet",
-        "canonical": "var(--color-secret)",
-        "tonalRamp": [
-          "oklch(from var(--color-secret) 0.15 calc(c * 0.5) h)",
-          "oklch(from var(--color-secret) 0.25 calc(c * 0.5) h)",
-          "oklch(from var(--color-secret) 0.35 calc(c * 1) h)",
-          "oklch(from var(--color-secret) 0.45 calc(c * 1) h)",
-          "oklch(from var(--color-secret) 0.6 calc(c * 1) h)",
-          "oklch(from var(--color-secret) 0.72 calc(c * 1) h)",
-          "oklch(from var(--color-secret) 0.84 calc(c * 1) h)",
-          "oklch(from var(--color-secret) 0.95 calc(c * 0.5) h)"
-        ]
-      },
       "money-mint": {
         "role": "tertiary",
         "displayName": "Money Mint",
@@ -481,11 +466,6 @@
         "purpose": "Push and pop."
       },
       {
-        "name": "ease-stamp",
-        "value": "cubic-bezier(0.2, 1.6, 0.4, 1)",
-        "purpose": "The DONE stamp slamming down."
-      },
-      {
         "name": "duration-fast",
         "value": "150ms",
         "purpose": "Presses, color; the longest fade reduced motion allows."
@@ -574,7 +554,7 @@
       "kind": "chip",
       "refersTo": "tag",
       "description": "A quiet state pill: missable outline, urgent solid coral (this mission or the next point of no return), done lime outline.",
-      "html": "<span class=\"ds-tag\">Secret</span> <span class=\"ds-tag ds-missable\">Missable</span> <span class=\"ds-tag ds-urgent\">This mission</span> <span class=\"ds-tag ds-done\">Done</span>",
+      "html": "<span class=\"ds-tag ds-missable\">Missable</span> <span class=\"ds-tag ds-urgent\">This mission</span> <span class=\"ds-tag ds-done\">Done</span>",
       "css": ".ds-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font:600 12px/1.3 -apple-system,system-ui,sans-serif;color:#9db1ab;box-shadow:inset 0 0 0 1px rgb(214 238 230/0.2)}.ds-missable{color:#ff6b5e;box-shadow:inset 0 0 0 1px color-mix(in srgb,#ff6b5e 55%,transparent)}.ds-urgent{color:#1d1600;background:#ff6b5e;box-shadow:none}.ds-done{color:#a6e34b;box-shadow:inset 0 0 0 1px color-mix(in srgb,#a6e34b 50%,transparent)}"
     },
     {
@@ -611,7 +591,7 @@
       "name": "Stamp",
       "kind": "custom",
       "refersTo": "stamp",
-      "description": "The rubber stamp's ink (DONE, COMPLETE): lime double rule, display caps, tilted; slams down on --ease-stamp.",
+      "description": "The rubber stamp's ink (DONE, COMPLETE): lime double rule, display caps, tilted; slams down past its size and settles (stampLands.ts).",
       "html": "<span class=\"ds-stamp\">Done</span>",
       "css": ".ds-stamp{display:inline-block;padding:4px 12px 2px;border:3px double #a6e34b;border-radius:8px;font:900 34px/1 \"Big Shoulders Display\",\"Arial Narrow\",sans-serif;letter-spacing:0.08em;text-transform:uppercase;color:#a6e34b;transform:rotate(-6deg);animation:ds-stamp-land 460ms cubic-bezier(0.2,1.6,0.4,1) both}@keyframes ds-stamp-land{from{opacity:0;transform:rotate(-6deg) scale(2.4)}}@media (prefers-reduced-motion:reduce){.ds-stamp{animation:ds-stamp-fade 150ms linear both}@keyframes ds-stamp-fade{from{opacity:0}}}"
     },
@@ -650,7 +630,7 @@
   ],
   "narrative": {
     "northStar": "The Scratch-off Ticket Book",
-    "overview": "The route is a book of Florida Lottery scratchers printed on night stock. Each mission is a play spot on a ticket; what the game has not shown yet stays under silver foil a thumb rubs away (`Foil.svelte`, `foilScratch.ts`). The stock is an inked teal-black paper in three layers; saturated process inks print on it, and every ink has one job. Security print (guilloche) and perforation rows are the ticket's own furniture, used where a real ticket has them.\n\nColor commits at region scale: a chapter owns one flat ink across its stub and its ticket band (`chapterInk`), rather than scattering accents. Only the current step carries full ink; everything else rests in muted print. Rows are fixed furniture: the same columns in the same place, only the contents change.\n\n",
+    "overview": "The route is a book of Florida Lottery scratchers printed on night stock. Each mission is a play spot on a ticket; what the game has not shown yet stays under silver foil a thumb rubs away (`Foil.svelte`, `foilScratch.ts`). The stock is an inked teal-black paper in three layers; saturated process inks print on it, and every ink has one job. Security print (guilloche) and perforation rows are the ticket's own furniture, used where a real ticket has them.\n\nColor commits at region scale: a chapter owns one flat ink across its stub and its ticket band (`chapterInk`), rather than scattering accents. Story missions and the current step carry full ink; side work rests in muted print. Rows are fixed furniture: the same columns in the same place, only the contents change.\n\n",
     "keyCharacteristics": [
       "Dark teal-black stock, always dark (white status-bar text).",
       "One job per ink: yellow now, coral missable, lime done, orange Jason, cyan Lucia.",
@@ -666,7 +646,7 @@
       },
       {
         "name": "The Full Ink Rule",
-        "body": "Only the current step and the one main action print in full ink; other rows stay in muted print.",
+        "body": "Story missions, the current step and the one main action print in full ink; side work rests in muted print, and what the story has passed or is done prints faint.",
         "section": "colors"
       },
       {
@@ -685,7 +665,7 @@
     "donts": [
       "Don't use foil, or a metallic gradient, over anything that is not hidden.",
       "Don't give an ink a second job (coral for decoration, yellow for a secondary action).",
-      "Don't print resting rows in full ink; only the current step gets it.",
+      "Don't print side work in full ink; the spine of the route (story missions, the current step) gets it.",
       "Don't blur spoilers instead of foiling them; blur only shows while foil is clearing.",
       "Don't set reading text in the display face."
     ]

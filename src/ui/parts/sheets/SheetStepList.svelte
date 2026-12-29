@@ -4,6 +4,7 @@
   import type {Snippet} from 'svelte';
   import {fold} from '../../../kit/transitions.ts';
   import type {Step} from '../../../model/guide.ts';
+  import {glideOnReflow} from '../glideOnReflow.ts';
   import StepRow from '../StepRow.svelte';
 
   let {
@@ -19,9 +20,9 @@
   }
 </script>
 
-<div class="rows ticket" onclickcapture={closeBeforeOpeningStep}>
+<div class="rows ticket" {@attach glideOnReflow} onclickcapture={closeBeforeOpeningStep}>
   {#each steps as step (step.id)}
-    <div class="row" transition:fold>
+    <div class="row" transition:fold {@attach glideOnReflow}>
       <StepRow {step} morph={false} {showMissableTag} />
       {#if detail}<p class="detail">{@render detail(step)}</p>{/if}
     </div>

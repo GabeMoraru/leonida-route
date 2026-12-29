@@ -67,3 +67,43 @@
   background: var(--perforation);
   opacity: 0.9;
 }
+
+/* a ticket with its stub: the body and the stub are two pieces of paper meeting at a row of punched holes, with a
+   half-circle notch at each end. The holes and notches are cut out of the paper itself (masks), so each piece keeps its
+   scalloped edge when it is torn off. Only for a ticket with something to tear, stamp or hand over (Up next, the first
+   launch, the finished route); lists stay plain .ticket. The holes sit half in each piece, 10px apart. */
+.stubTicket {
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+.ticketBody,
+.ticketStub {
+  --seam: 100%;
+  overflow: clip;
+  background: var(--color-surface);
+  mask:
+    radial-gradient(circle 2.4px at 50% var(--seam), transparent 96%, black) 50% 0 / 10px 100% repeat-x,
+    radial-gradient(circle 10px at 0 var(--seam), transparent 97%, black),
+    radial-gradient(circle 10px at 100% var(--seam), transparent 97%, black);
+  mask-composite: intersect;
+}
+.ticketBody {
+  border-radius: var(--radius-large) var(--radius-large) 0 0;
+}
+.ticketStub {
+  --seam: 0%;
+  border-radius: 0 0 var(--radius-large) var(--radius-large);
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--ink) 12%, var(--color-surface));
+}
+/* the band across a ticket's top: its chapter over a line of context, and the serial at the right */
+.ticketBand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-text);
+}

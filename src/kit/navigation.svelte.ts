@@ -2,6 +2,7 @@
    left edge pops (kit/ui/Screen.svelte). Each change is a View Transition (kit/motion.ts). The app declares its routes
    and makes one navigator (src/app/navigation.ts); screens never write the stack directly. */
 import {viewTransition} from './motion.ts';
+import {focusScreenTitle, placeOnScreen, returnToPlace, type ScreenPlace} from './screenPlace.ts';
 import {justReloadedForNewBuild, onReloadForNewBuild} from './update.ts';
 import appConfig from '../../app.config.ts';
 
@@ -14,6 +15,8 @@ export interface Route {
 
 export function createNavigator<AppRoute extends Route>(home: AppRoute) {
   const state = $state({stack: [home] as AppRoute[]});
+  /** where the user was on each screen under the top one, in stack order */
+  let placesBelow: ScreenPlace[] = [];
   // a reload onto a new build lands where the user was (routes are plain data); any other launch starts at home
   onReloadForNewBuild(() => {
     try {
@@ -36,27 +39,43 @@ export function createNavigator<AppRoute extends Route>(home: AppRoute) {
     },
     /** `alongside`: a state change that belongs to the same moment (it lands in the new screen, not the old one) */
     push(route: AppRoute, alongside?: () => void): ViewTransition | undefined {
-      return viewTransition('push', () => {
-        state.stack.push(route);
-        alongside?.();
-      });
+      const place = placeOnScreen();
+      return viewTransition(
+        'push',
+        () => {
+          placesBelow[state.stack.length - 1] = place;
+          state.stack.push(route);
+          alongside?.();
+        },
+        focusScreenTitle,
+      );
     },
     /** back one screen (on the home screen only `alongside` runs) */
     pop(alongside?: () => void) {
       if (state.stack.length < 2) return alongside?.();
-      viewTransition('pop', () => {
-        state.stack.pop();
-        alongside?.();
-      });
+      viewTransition(
+        'pop',
+        () => {
+          state.stack.pop();
+          alongside?.();
+        },
+        () => returnToPlace(placesBelow[state.stack.length - 1]),
+      );
     },
     /** back to the home screen */
     popToHome() {
-      if (state.stack.length > 1) viewTransition('pop', () => state.stack.splice(1));
+      if (state.stack.length > 1)
+        viewTransition(
+          'pop',
+          () => state.stack.splice(1),
+          () => returnToPlace(placesBelow[0]),
+        );
     },
     /** a new stack without animating (restoring a saved place, tests) */
     resetTo(...stack: AppRoute[]) {
       if (!stack.length) throw new Error('resetTo needs at least one route');
       state.stack = stack;
+      placesBelow = [];
     },
   };
 }

@@ -10,6 +10,7 @@
   import {MONEY_GATES} from '../../model/money.ts';
   import {planSession, type PlannedStep} from '../../model/planner.ts';
   import {isAvailable} from '../../model/story.ts';
+  import {glideOnReflow} from '../parts/glideOnReflow.ts';
   import PlannerControls from '../parts/sheets/PlannerControls.svelte';
   import SheetStepList from '../parts/sheets/SheetStepList.svelte';
 
@@ -71,7 +72,7 @@
 <PlannerControls onchange={() => (plan = makePlan())} />
 
 {#key plan}
-  <div in:rise={{y: 12, duration: 300}}>
+  <div in:rise={{y: 12, duration: 300}} {@attach glideOnReflow}>
     <p class="from">
       From {#key currentStoryStep().id}<strong class="current" in:rise={{y: 4}}>
           {shortTitle(currentStoryStep())}
@@ -80,7 +81,7 @@
     </p>
     {#if plan.regions.length || plan.story}
       <h3 class="sectionLabel">Suggested<span class="count">~{plan.usedMinutes} of {plan.budget} min</span></h3>
-      <ol class="stops">
+      <ol class="stops" {@attach glideOnReflow}>
         {#each plan.regions as region, index (region.name)}
           <li>
             <h4 class="stop"><span class="numeral serial">{index + 1}</span>{region.name}</h4>

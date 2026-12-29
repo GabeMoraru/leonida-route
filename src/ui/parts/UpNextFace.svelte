@@ -18,12 +18,14 @@
   import {openStepFromTitle} from './transitionNames.ts';
 
   let {step, miss}: {step: Step; miss: ReturnType<typeof missStateOf>} = $props();
+  /** past this a title takes the smaller size: four lines of it still leave the action on an SE's first screen */
+  const LONG_TITLE_LENGTH = 40;
   const chapter = $derived(chapterOfGroup(step.g));
   const groupName = $derived(groupNameBeside(step.group, chapter.title, shortTitle(step)));
   const firstStop = $derived(toBullets(step.where).items[0] ?? areaNameOf(step) ?? '');
 </script>
 
-<header class="band guilloche">
+<header class="ticketBand guilloche">
   <span class="bandText">
     <span class="chapter">{chapter.title}</span>
     <span class="groupName">Up next{groupName ? ' · ' + groupName : ''}</span>
@@ -31,9 +33,12 @@
   <span class="serial">No. {String(step.index + 1).padStart(3, '0')}<span class="of">/{STEPS.length}</span></span>
 </header>
 <button class="body" onclick={(event) => openStepFromTitle(event.currentTarget.querySelector('.title'), step.id)}>
-  <h2 class="title">
-    <Rich text={step.t} ownerId={step.id} emphasis={false} />
-  </h2>
+  <span class="heading">
+    <h2 class={['title', step.t.length > LONG_TITLE_LENGTH && 'long']}>
+      <Rich text={step.t} ownerId={step.id} emphasis={false} />
+    </h2>
+    <Icon name="chevron" />
+  </span>
   <span class="facts">
     <span class={['who', step.who]}>{WHO_CHIP[step.who]}</span>
     {#if firstStop}<span class="where">
@@ -53,15 +58,6 @@
 </button>
 
 <style>
-  .band {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-height: 52px;
-    padding: var(--space-2) var(--space-4);
-    color: var(--color-text);
-  }
   .chapter {
     font: var(--font-serial);
     letter-spacing: var(--tracking-caps);
@@ -94,13 +90,28 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* the whole body opens the step: the chevron says so, on the title's first line */
+  .heading {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .heading > :global(svg) {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 9px;
+    color: var(--color-text-faint);
+  }
   .title {
-    justify-self: start;
     margin: 0;
     font: var(--font-ticket);
     letter-spacing: var(--tracking-display);
     text-transform: uppercase;
     text-wrap: balance;
+  }
+  .title.long {
+    font-size: var(--font-size-display-2xl);
   }
   .facts {
     display: flex;
