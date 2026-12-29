@@ -1,8 +1,9 @@
-<!-- The cheat sheet: the systems that decide a run (survival, stealth, heat, then the route's own cards), each a card
-     that folds open. Rows are label + guide text, the labels in one column per card. -->
+<!-- The cheat sheet: the systems that decide a run (survival, stealth, heat, then the route's own cards), one ticket
+     of folds with a perforation between them. Rows are label + guide text, the labels in one column per fold. -->
 <script lang="ts">
   import {CHEATSHEET, HEAT_RULES, STEALTH_RULES, SURVIVAL_RULES} from '../../../model/guide.ts';
   import Rich from '../Rich.svelte';
+  import {glideOnReflow} from '../glideOnReflow.ts';
   import FoldCard from './FoldCard.svelte';
 
   // money lives in the Money section; the best ending in the Ending section, which also keeps its finale choices
@@ -16,21 +17,27 @@
   ];
 </script>
 
-{#each cards as card, index (card.h)}
-  <FoldCard title={card.h} count={card.rows.length} id="sheet-{index}">
-    <dl class="rows">
-      {#each card.rows as [label, text] (label)}
-        <div class="row">
-          <dt>{label}</dt>
-          <dd><Rich {text} ownerId="sheet" /></dd>
-        </div>
-      {/each}
-    </dl>
-  </FoldCard>
-{/each}
+<div class="ticket" {@attach glideOnReflow}>
+  {#each cards as card, index (card.h)}
+    {#if index}<div class="perforation" aria-hidden="true"></div>{/if}
+    <FoldCard title={card.h} count={card.rows.length} id="sheet-{index}">
+      <dl class="rows">
+        {#each card.rows as [label, text] (label)}
+          <div class="row">
+            <dt>{label}</dt>
+            <dd><Rich {text} ownerId="sheet" /></dd>
+          </div>
+        {/each}
+      </dl>
+    </FoldCard>
+  {/each}
+</div>
 
 <style>
-  /* one label column per card, as wide as its longest label (up to 40%) */
+  .perforation {
+    margin: 0;
+  }
+  /* one label column per fold, as wide as its longest label (up to 40%) */
   .rows {
     margin: 0;
     display: grid;

@@ -9,6 +9,7 @@ import {PLACES, PLACE_GROUPS, PLACE_LAYERS} from '../src/model/places.ts';
 import {SAVINGS_PERKS, parseMoney, savingsTrackFraction} from '../src/model/money.ts';
 import {planSession} from '../src/model/planner.ts';
 import {normalizePreferences, normalizeProgress, readBackup} from '../src/model/progress.ts';
+import {isScratched, lineSpoilerKey, scratchedKeysOf} from '../src/model/spoilers.ts';
 import {STREET_VIEWS} from '../src/model/streetviews.ts';
 import {
   FIRST_STORY_STEP,
@@ -151,6 +152,14 @@ for (const {id, position} of STEPS) {
 assert.deepEqual(toBullets('Go here → then there → done.'), {ordered: true, items: ['Go here', 'Then there', 'Done']});
 assert.equal(toBullets('Talk to St. Mary. Then leave.').items.length, 2, 'abbreviations stay in their sentence');
 assert.match(maskSpoilers('Try to save Yago (he dies either way).', 'brother'), /\[spoiler\]/);
+// each line of a spoiler list has its own key; the bare list key (saves from before that) still uncovers every line
+const oneLine = {[lineSpoilerKey('chapter:1', 'A')]: true};
+assert(isScratched(oneLine, 'chapter:1:A') && !isScratched(oneLine, 'chapter:1:B'));
+assert(isScratched({'chapter:1': true}, 'chapter:1:B') && !isScratched({'chapter:1': true}, 'chapter:10:B'));
+assert.deepEqual(scratchedKeysOf({...oneLine, 'chapter:1': true, 'chapter:10:A': true}, 'chapter:1'), [
+  'chapter:1:A',
+  'chapter:1',
+]);
 const runs = textRuns('Keypad code 92665 at the garage.', 'x');
 assert.deepEqual(
   runs.filter((run) => run.kind === 'code').map((run) => run.text),

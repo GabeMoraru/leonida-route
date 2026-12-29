@@ -1,5 +1,5 @@
-<!-- The best ending: what decides it (Family Savings tracked live against $2M, the rest as guidance), how each ending
-     plays out under foil, the points of no return with what each one takes away, and who says so (disputes too). -->
+<!-- The best ending: what decides it (Family Savings tracked live against $2M, the rest as guidance), the points of no
+     return with what each one ahead takes away, how each ending plays out under foil, and who says so (disputes too). -->
 <script lang="ts">
   import {openStep} from '../../../app/navigation.svelte.ts';
   import {currentStoryStep, progressDocument} from '../../../app/progress.svelte.ts';
@@ -7,11 +7,13 @@
   import {pointsOfNoReturnFor} from '../../../model/endings.ts';
   import {shortTitle} from '../../../model/guide.ts';
   import {BEST_ENDING_SAVINGS, formatMoney, formatMoneyShort} from '../../../model/money.ts';
+  import {lineSpoilerKey} from '../../../model/spoilers.ts';
   import {ENDINGS} from '../../../model/storyArc.ts';
   import {toBullets} from '../../../model/text.ts';
   import Foil from '../Foil.svelte';
   import Icon from '../Icon.svelte';
   import Rich from '../Rich.svelte';
+  import SpoilerLines from './SpoilerLines.svelte';
 
   let {onEditMoney}: {onEditMoney: () => void} = $props();
 
@@ -63,24 +65,14 @@
   <ul class="bullets rules" {@attach revealList}>
     {#each otherRules as rule (rule)}
       <li>
-        {#if !finaleReached && FINALE_CHOICE.test(rule)}<Foil text={rule} spoilerKey="endings" />{:else}<Rich
+        {#if !finaleReached && FINALE_CHOICE.test(rule)}<Foil
             text={rule}
-            ownerId="ending"
-          />{/if}
+            spoilerKey={lineSpoilerKey('endings', rule)}
+          />{:else}<Rich text={rule} ownerId="ending" />{/if}
       </li>
     {/each}
   </ul>
 </article>
-
-<h2 class="sectionLabel">How each ending plays out</h2>
-<ul class="bullets summary">
-  {#each ENDINGS.summary as line (line)}<li>{line}</li>{/each}
-</ul>
-<ul class="bullets outcomes">
-  {#each toBullets(ENDINGS.spoiler).items as line, index (index)}
-    <li><Foil text={line} spoilerKey="endings" /></li>
-  {/each}
-</ul>
 
 <h2 class="sectionLabel">
   Points of no return<span class="count">
@@ -99,11 +91,13 @@
           <strong class="missionText">{point.beforeMission}</strong>
         {/if}
         {#if STATE_TAG[point.state]}
-          <span class={['tag', point.state === 'passed' ? 'done' : 'urgent']}>{STATE_TAG[point.state]}</span>
+          <span class={['tag', point.state === 'next' && 'urgent']}>{STATE_TAG[point.state]}</span>
         {/if}
       </span>
       {#if point.whereNote}<span class="where">{point.whereNote}</span>{/if}
-      {#if point.whatYouLose.length === 1}
+      {#if point.state === 'passed'}
+        <!-- behind the player: what it took is no longer a warning -->
+      {:else if point.whatYouLose.length === 1}
         <span class="lose"><Rich text={point.whatYouLose[0]} ownerId="ponr" /></span>
       {:else}
         <ul class="bullets lose">
@@ -113,6 +107,13 @@
     </li>
   {/each}
 </ol>
+
+<SpoilerLines listKey="endings" lines={toBullets(ENDINGS.spoiler).items} captions={['The best one', 'The others']}>
+  {#snippet heading()}<h2 class="sectionLabel">How each ending plays out</h2>{/snippet}
+</SpoilerLines>
+<ul class="bullets summary">
+  {#each ENDINGS.summary as line (line)}<li>{line}</li>{/each}
+</ul>
 
 <h2 class="sectionLabel">Sources</h2>
 <ul class="bullets sourceNotes">
@@ -126,7 +127,9 @@
   .summary,
   .sourceNotes {
     gap: var(--space-1);
-    margin: 0 0 var(--space-3);
+  }
+  .summary {
+    margin-top: var(--space-4);
   }
   .summary > li,
   .sourceNotes > li {
@@ -187,9 +190,6 @@
   .rules {
     padding: var(--space-4);
   }
-  .outcomes > li::before {
-    background: var(--foil-mid);
-  }
   .points {
     gap: var(--space-4);
   }
@@ -200,11 +200,12 @@
   .points > li.next::before {
     background: var(--color-missable);
   }
-  .points > li.passed {
-    opacity: 0.55;
+  /* passed: dimmer print, still 4.5:1; lime would say done */
+  .passed :is(.mission, .missionText) {
+    color: var(--color-text-faint);
   }
   .points > li.passed::before {
-    background: var(--color-success);
+    background: var(--color-text-faint);
   }
   .pointTop {
     display: flex;

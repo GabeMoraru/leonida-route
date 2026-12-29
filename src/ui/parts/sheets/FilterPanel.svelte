@@ -1,14 +1,17 @@
-<!-- The one filter menu: types, who plays it, hide done, missables only. Writes the saved preferences directly, so the
+<!-- The one filter menu: types, who plays it, hide done, missables only, then Reset and the way back to the list, which
+     counts what matches as the filters change. Writes the saved preferences directly, so the
      map and lists that read them follow along. -->
 <script lang="ts">
   import {preferencesDocument} from '../../../app/progress.svelte.ts';
   import {haptic} from '../../../kit/haptics.ts';
+  import {pulse} from '../../../kit/transitions.ts';
   import {STEP_TYPES} from '../../../model/guide.ts';
   import {activeFilterCount, noFilters} from '../../../model/search.ts';
   import type {StepType} from '../../../model/types.ts';
   import Switch from './Switch.svelte';
   import {radioGroupKeys} from '../radioGroupKeys.ts';
 
+  let {resultCount, onshow}: {resultCount: number; onshow: () => void} = $props();
   const preferences = $derived(preferencesDocument.value);
   const STEP_TYPE_KEYS = Object.keys(STEP_TYPES) as StepType[];
   const WHO_OPTIONS = [
@@ -81,18 +84,26 @@
     </li>
   </ul>
 
-  <button class="button reset" id="resetFilters" disabled={activeFilterCount(preferences) === 0} onclick={resetFilters}>
-    Reset filters
-  </button>
+  <div class="actions">
+    <button class="button" id="resetFilters" disabled={activeFilterCount(preferences) === 0} onclick={resetFilters}>
+      Reset
+    </button>
+    <button class="button primary" id="showResults" onclick={onshow}>
+      <span class="showLabel" {@attach pulse(resultCount)}>
+        {resultCount ? `Show ${resultCount} ${resultCount === 1 ? 'step' : 'steps'}` : 'Nothing matches'}
+      </span>
+    </button>
+  </div>
 </div>
 
 <style>
   .panel {
-    padding: var(--space-3) 0 var(--space-5);
+    padding: var(--space-3) 0 var(--space-2);
   }
   .types {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* two columns; one at large text sizes */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: 2px var(--space-2);
     margin-bottom: var(--space-4);
   }
@@ -128,8 +139,29 @@
     margin-bottom: var(--space-3);
     background: var(--color-surface-raised);
   }
-  .reset {
-    width: 100%;
-    min-height: var(--tap-min);
+  /* picked filters print pale: lime says done */
+  .typeOption[aria-pressed='true'] .box {
+    background: var(--color-text);
+  }
+  .typeOption[aria-pressed='true'] .box svg {
+    stroke: var(--color-background);
+  }
+  /* always in reach while the panel scrolls (the sheet's own foot padding aside) */
+  .actions {
+    position: sticky;
+    bottom: calc(var(--space-5) * -1);
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+    background: var(--color-surface);
+  }
+  .actions .primary {
+    flex: 1;
+  }
+  .showLabel {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
   }
 </style>

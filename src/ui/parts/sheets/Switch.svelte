@@ -1,4 +1,5 @@
-<!-- An iOS switch as a whole group row: the label, an optional detail line, and the knob. -->
+<!-- An iOS switch as a whole group row: the label, an optional detail line, and the knob. On prints pale,
+     never lime: lime says done, found or earned. -->
 <script lang="ts">
   let {
     id,
@@ -45,13 +46,16 @@
     border-radius: 50%;
     background: var(--color-text);
     box-shadow: var(--shadow-raised);
-    transition: transform var(--duration-base) var(--ease-spring);
+    transition:
+      transform var(--duration-base) var(--ease-spring),
+      background-color var(--duration-fast) var(--ease-out);
   }
   [aria-checked='true'] .track {
-    background: var(--color-success);
+    background: var(--color-text);
     box-shadow: none;
   }
   [aria-checked='true'] .knob {
+    background: var(--color-background);
     transform: translateX(20px);
   }
 </style>
