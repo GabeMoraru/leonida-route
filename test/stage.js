@@ -6,6 +6,11 @@ import open, {launch, newPhonePage} from './support/app.js';
 import {showScene} from './support/scenes.js';
 
 const framesOf = (page) => page.evaluate(() => document.querySelector('canvas')?.framesDrawn ?? 0);
+/** waits for a frame past this count: one software-rendered frame can take longer than any fixed wait on a busy machine */
+const drawsPast = (page, frames, what) =>
+  page
+    .waitForFunction((past) => (document.querySelector('canvas')?.framesDrawn ?? 0) > past, frames, {timeout: 5000})
+    .catch(() => assert.fail(what));
 const browser = await launch();
 try {
   const page = await newPhonePage(browser);
@@ -15,8 +20,7 @@ try {
   await page.evaluate(showScene, 'chapterDone');
   await page.waitForSelector('canvas[data-ready]');
   const startFrames = await framesOf(page);
-  await page.waitForTimeout(400);
-  assert.ok((await framesOf(page)) > startFrames, 'the ticket rain animates');
+  await drawsPast(page, startFrames, 'the ticket rain animates');
 
   // hidden (another app in front): no frames
   await page.evaluate(() => {
@@ -31,8 +35,7 @@ try {
     Object.defineProperty(document, 'visibilityState', {value: 'visible', configurable: true});
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await page.waitForTimeout(300);
-  assert.ok((await framesOf(page)) > hiddenFrames, 'frames come back');
+  await drawsPast(page, hiddenFrames, 'frames come back');
   // under an open sheet: no frames; closed: frames again
   await page.evaluate(() => void T.openSettings());
   await page.waitForTimeout(300);
@@ -40,8 +43,7 @@ try {
   await page.waitForTimeout(400);
   assert.equal(await framesOf(page), coveredFrames, 'no frames under a sheet');
   await page.evaluate(() => T.closeTopSheet());
-  await page.waitForTimeout(500);
-  assert.ok((await framesOf(page)) > coveredFrames, 'frames come back when the sheet closes');
+  await drawsPast(page, coveredFrames, 'frames come back when the sheet closes');
   console.log('Passed stage: animates, sleeps while hidden or under a sheet');
 
   // in and out of the celebration: each scene is disposed with its screen, its context freed. Counted from here on:
@@ -102,8 +104,7 @@ try {
   await still.mouse.down();
   await still.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, {steps: 4});
   await still.mouse.up();
-  await still.waitForTimeout(100);
-  assert.ok((await framesOf(still)) > stillFrames, 'reduced motion: a drag still blows a gust through it');
+  await drawsPast(still, stillFrames, 'reduced motion: a drag still blows a gust through it');
   console.log('Passed stage: reduced motion draws on demand');
 
   // no WebGL: the fallback shows, no page error

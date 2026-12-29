@@ -59,7 +59,7 @@ try {
   await chips.first().waitFor();
   const chipTexts = (await chips.allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim());
   assert.deepEqual(chipTexts, ['1 Delights Cabaret', '2 Boatyard', '3 Car wash', "4 Dunk's trailer"]);
-  assert.equal(await page.locator('.stepTicket .where li').count(), chipTexts.length);
+  assert.equal(await page.locator('.stepTicket .ticketStub li').count(), chipTexts.length);
   await chips.nth(1).click();
   await page.locator('.stepMap .spotChip[aria-pressed=true]', {hasText: 'Boatyard'}).waitFor();
   await page.locator('.streetView .spot.focus', {hasText: '2'}).waitFor();
