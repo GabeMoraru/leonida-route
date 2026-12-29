@@ -13,16 +13,17 @@
   import SearchField from '../parts/lists/SearchField.svelte';
   import TallyHeader from '../parts/lists/TallyHeader.svelte';
   import TrophyRow from '../parts/lists/TrophyRow.svelte';
+  import {forgetTrophyList, trophyList} from '../parts/lists/trophyList.svelte.ts';
   import {TIER_INK} from '../parts/lists/tierInk.ts';
 
-  let query = $state('');
-  const earnedAtOpen = untrack(() => ({...progressDocument.value.trophies}));
-  const inListOrder = earnedLast(TROPHIES, earnedAtOpen);
+  // back from one of its steps the list is as it was left; any other visit starts afresh
+  untrack(() => (trophyList.waiting ? (trophyList.waiting = false) : forgetTrophyList()));
+  const inListOrder = untrack(() => (trophyList.inOrder ??= earnedLast(TROPHIES, progressDocument.value.trophies)));
   const earned = $derived(TROPHIES.filter((trophy) => progressDocument.value.trophies[trophy.id]).length);
   const missableLeft = $derived(
     TROPHIES.filter((trophy) => trophy.missable && !progressDocument.value.trophies[trophy.id]).length,
   );
-  const sections = $derived(trophiesByTier(inListOrder, progressDocument.value.trophies, query));
+  const sections = $derived(trophiesByTier(inListOrder, progressDocument.value.trophies, trophyList.query));
   const facts = $derived([
     {text: `${TROPHIES.filter((trophy) => trophy.hidden).length} hidden`},
     ...(missableLeft ? [{text: `${missableLeft} missable left`, warn: true}] : []),
@@ -31,7 +32,7 @@
 
 <Screen id="trophies" title="Trophies" largeTitle onback={() => navigator.pop()}>
   <TallyHeader value={earned} target={TROPHIES.length} verb="earned" {facts} symbol="trophies" />
-  <SearchField bind:query label="Search trophies" placeholder="Search by name, description or tip" />
+  <SearchField bind:query={trophyList.query} label="Search trophies" placeholder="Search by name, description or tip" />
 
   <div {@attach glideOnReflow}>
     {#each sections as section (section.tier)}
@@ -51,7 +52,7 @@
         </div>
       </section>
     {:else}
-      <p class="quiet" in:rise>Nothing matches “{query}”.</p>
+      <p class="quiet" in:rise>Nothing matches “{trophyList.query}”.</p>
     {/each}
   </div>
 </Screen>

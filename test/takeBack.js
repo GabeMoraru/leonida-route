@@ -1,7 +1,8 @@
 // Run with Playwright. What a tap changed can be taken back where it happened: a ticket stamped on the Route tab (Undo
 // under the next ticket) or a step's check (tapped again) also moves "I'm here" back, unless the story has moved on
 // since; a restored backup is undone from Settings, and a file that isn't one says so. "Show on map" shows a step the
-// map's filters hide. Search's field takes the focus, and closing gives it back.
+// map's filters hide. Search's field takes the focus, and closing gives it back. The
+// trophy list waits as it was left while one of its steps is open.
 import assert from 'node:assert/strict';
 import open, {launch, newPhonePage, waitForStillness} from './support/app.js';
 import {showScene} from './support/scenes.js';
@@ -110,6 +111,32 @@ try {
   await page.locator('[role=dialog]').waitFor({state: 'detached'});
   assert.equal(await focused(), 'openSearch');
   console.log('Passed Search takes the focus and gives it back');
+
+  // back from a step opened in a long trophy list: the row is still unfolded, the scroll and the focus on that step
+  await page.evaluate(showScene, 'trophyOpen');
+  await waitForStillness(page);
+  const chip = page.locator('#screen-trophies .chip').first();
+  await chip.scrollIntoViewIfNeeded();
+  const place = () =>
+    page.evaluate(() => {
+      const chip = document.querySelector('#screen-trophies .chip');
+      return {focused: chip === document.activeElement, top: Math.round(chip.getBoundingClientRect().top)};
+    });
+  const {top} = await place();
+  await chip.click();
+  await page.locator('#screen-step').waitFor();
+  await waitForStillness(page);
+  await page.evaluate(() => T.navigator.pop());
+  await chip.waitFor();
+  await waitForStillness(page);
+  assert.deepEqual(await place(), {focused: true, top});
+  await page.evaluate(() => T.navigator.pop());
+  await page.locator('#screen-lists').waitFor();
+  await waitForStillness(page);
+  await page.click('#openTrophies');
+  await page.locator('#screen-trophies').waitFor();
+  assert.equal(await page.locator('#screen-trophies [aria-expanded=true]').count(), 0, 'a new visit starts folded');
+  console.log('Passed the trophy list waits as it was left');
 
   // a done step, with done steps hidden on the map
   await page.evaluate(showScene, 'map');
