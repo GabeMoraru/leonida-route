@@ -140,6 +140,9 @@ assert.equal(
 const collectibleNamed = (name) => COLLECTIBLES.find((item) => item.name === name);
 assert.equal(serialOf(collectibleNamed('Cocaine Flamingo 01')), '01');
 assert.equal(serialOf(collectibleNamed('Burg Facility 3')), null);
+// a pin alone doesn't find something hidden indoors or on a roof
+for (const item of COLLECTIBLES)
+  if (/^(flamingos|magazines|cards-)/.test(item.set)) assert.ok(item.note, `${item.id} says where to look`);
 
 // ---- place layers: every place on a known layer inside the map, ids apart from the collectibles' (found marks share)
 const layerIds = PLACE_LAYERS.map((layer) => layer.id);

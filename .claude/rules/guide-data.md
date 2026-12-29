@@ -20,6 +20,8 @@ paths:
   place number of the step (0 its pin, then its spots; a place visited twice is listed twice) or a heading. Written in our own words, never copied: a tip
   the directions already say is cut. Every step has them (`test/model.js`); a gang operation keeps only what to avoid in its `approach`.
   `src` in the route files records where a fact came from and is not shown; the credits are in `CreditsSheet.svelte`.
+- Collectibles: `note` says where to look once at the pin (which floor, how to get up), in our own words, as short
+  sentences: each becomes a bullet. Flamingos, cards and reading all have one (`test/model.js`).
 - Quest stops: `scripts/streetviews.py` (PLAN and STOPS). A run also shifts untouched steps when the maps it reads move a
   pin: keep only the lines and crops of the steps you meant to change.
 - Walkthroughs: `videos.json` maps a step or set id to YouTube videos (`videos.ts`); `Walkthrough.svelte` shows

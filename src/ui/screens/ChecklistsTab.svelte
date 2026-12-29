@@ -1,5 +1,5 @@
 <!-- The Checklists tab: the 100% readout, which is also the door to the trophy list and the gang operations, then the
-     collectible sets as play spots on a ticket (the card sets folded into one Cards spot that unfolds them). The 1,215 collectibles load as their own chunk on first visit; skeleton spots hold their
+     collectible sets as play spots on a ticket (the card sets folded into one Cards spot that unfolds them). The 1,236 collectibles load as their own chunk on first visit; skeleton spots hold their
      place until then. -->
 <script module lang="ts">
   /** the card sets stay unfolded while the app is open: back from a card set lands on the list it was opened from */
