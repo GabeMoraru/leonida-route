@@ -11,7 +11,6 @@
   import {untrack} from 'svelte';
   import {lazyData, loadCollectibles, loadPlaces} from '../../app/lazyData.svelte.ts';
   import {currentStoryStep, preferencesDocument, progressDocument} from '../../app/progress.svelte.ts';
-  import {popIn, popOut} from '../../kit/transitions.ts';
   import Screen from '../../kit/ui/Screen.svelte';
   import {STEPS, chapterOfGroup, pointOf, stepById, stepsOfChapter, type Step} from '../../model/guide.ts';
   import {toPosterPixels, type Camera} from '../../model/map.ts';
@@ -30,9 +29,9 @@
     type MapMark,
   } from '../../model/mapLayers.ts';
   import type {Point} from '../../model/types.ts';
-  import Icon from '../parts/Icon.svelte';
   import MapClusterList from '../parts/map/MapClusterList.svelte';
   import MapCollectibleCard from '../parts/map/MapCollectibleCard.svelte';
+  import MapControls from '../parts/map/MapControls.svelte';
   import MapLayersPanel from '../parts/map/MapLayersPanel.svelte';
   import MapPin from '../parts/map/MapPin.svelte';
   import MapStepCard from '../parts/map/MapStepCard.svelte';
@@ -280,33 +279,17 @@
     {/snippet}
   </PosterMap>
 
-  {#if filtering}
-    <button class="floating filtersOn" id="mapFiltersOn" onclick={() => (drawer = 'layers')} in:popIn out:popOut>
-      <Icon name="filter" />Filters on<span class="serial">{routeMarks.length} of {STEPS_WITH_PINS}</span>
-    </button>
-  {/if}
-
-  <div class="fabs" style:--lift="{drawerHeight ? drawerHeight + 8 : 0}px">
-    <button
-      class="floating fab"
-      id="mapLocate"
-      aria-label={showingUpNext ? 'Show the whole map' : 'Show Up next'}
-      onclick={locateUpNext}
-    >
-      {#key showingUpNext}
-        <span class="fabIcon" in:popIn out:popOut><Icon name={showingUpNext ? 'map' : 'locate'} /></span>
-      {/key}
-    </button>
-    <button
-      class={['floating', 'fab', drawer === 'layers' && 'open']}
-      id="mapLayersButton"
-      aria-label="Layers"
-      aria-expanded={drawer === 'layers'}
-      onclick={() => (drawer === 'layers' ? closeDrawer() : ((drawer = 'layers'), (selectedKey = null)))}
-    >
-      <Icon name="layers" />
-    </button>
-  </div>
+  <MapControls
+    {filtering}
+    stepsShown={routeMarks.length}
+    stepsTotal={STEPS_WITH_PINS}
+    {showingUpNext}
+    layersOpen={drawer === 'layers'}
+    lift={drawerHeight ? drawerHeight + 8 : 0}
+    onopenlayers={() => (drawer = 'layers')}
+    ontogglelayers={() => (drawer === 'layers' ? closeDrawer() : ((drawer = 'layers'), (selectedKey = null)))}
+    onlocate={locateUpNext}
+  />
 
   <div class="drawerSlot" bind:offsetHeight={drawerHeight}>
     {#if drawer === 'card' && selectedStep && selectedMark}
@@ -322,70 +305,6 @@
 </Screen>
 
 <style>
-  .filtersOn {
-    position: absolute;
-    top: calc(var(--top-clear) + var(--space-2));
-    left: calc(var(--page-gutter) + var(--safe-left));
-    z-index: 11;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--tap-min);
-    padding: 0 var(--space-4) 0 var(--space-3);
-    border-radius: var(--radius-pill);
-    font: var(--font-callout);
-    font-weight: 600;
-  }
-  /* the map's floating controls: solid raised stock, not glass (the tab bar is the one glass surface, and a blur over
-     a panning map re-renders every frame) */
-  .floating {
-    border: 0;
-    color: var(--color-text);
-    background: var(--color-surface-raised);
-    box-shadow: var(--shadow-floating);
-    transition:
-      background-color var(--duration-fast) var(--ease-out),
-      color var(--duration-fast) var(--ease-out);
-  }
-  .floating:active {
-    background: var(--color-surface-pressed);
-  }
-  .filtersOn :global(svg) {
-    width: 18px;
-    height: 18px;
-    color: var(--color-accent);
-  }
-  .filtersOn .serial {
-    color: var(--color-text-muted);
-  }
-  .fabs {
-    position: absolute;
-    right: calc(var(--page-gutter) + var(--safe-right));
-    bottom: calc(var(--bottom-clear) + var(--space-3));
-    z-index: 11;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    transform: translateY(calc(-1 * var(--lift)));
-    transition: transform var(--duration-base) var(--ease-out);
-  }
-  .fab {
-    display: grid;
-    grid-template: 1fr / 1fr;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    border-radius: 50%;
-  }
-  .fabIcon {
-    grid-area: 1 / 1;
-    display: grid;
-  }
-  .fab.open {
-    color: var(--color-background);
-    background: var(--color-text);
-  }
   .drawerSlot {
     position: absolute;
     left: calc(var(--page-gutter) + var(--safe-left));

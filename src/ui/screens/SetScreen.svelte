@@ -2,17 +2,16 @@
      layer switch, one search, then the items grouped by region (first-appearance order), 60 at a time. -->
 <script lang="ts">
   import {lazyData, loadCollectibles} from '../../app/lazyData.svelte.ts';
-  import {navigator, showTab} from '../../app/navigation.svelte.ts';
-  import {preferencesDocument, progressDocument} from '../../app/progress.svelte.ts';
-  import {haptic} from '../../kit/haptics.ts';
+  import {navigator} from '../../app/navigation.svelte.ts';
+  import {progressDocument} from '../../app/progress.svelte.ts';
   import {pulse, rise} from '../../kit/transitions.ts';
   import Screen from '../../kit/ui/Screen.svelte';
   import {COLLECTIBLE_PAGE_SIZE, countFound, groupByRegion, pageOfItems} from '../../model/checklists.ts';
   import {toBullets} from '../../model/text.ts';
-  import Icon from '../parts/Icon.svelte';
   import Rich from '../parts/Rich.svelte';
   import Walkthrough from '../parts/Walkthrough.svelte';
   import CollectibleRow from '../parts/lists/CollectibleRow.svelte';
+  import SetMapCard from '../parts/lists/SetMapCard.svelte';
   import SearchField from '../parts/lists/SearchField.svelte';
   import TallyHeader from '../parts/lists/TallyHeader.svelte';
 
@@ -58,15 +57,6 @@
     }),
   );
 
-  const shownOnMap = $derived(!!set && preferencesDocument.value.mapCollectibleSets.includes(set.id));
-  function toggleMapLayer() {
-    if (!set) return;
-    const layers = preferencesDocument.value.mapCollectibleSets;
-    preferencesDocument.value.mapCollectibleSets = shownOnMap
-      ? layers.filter((id) => id !== set.id)
-      : [...layers, set.id];
-    haptic();
-  }
   const toggleExpanded = (itemId: string) => (expandedItemId = expandedItemId === itemId ? null : itemId);
 </script>
 
@@ -98,19 +88,7 @@
 
     <Walkthrough id={set.id} />
 
-    <ul class="group mapCard">
-      <li>
-        <button class="groupRow" id="toggleMapLayer" role="switch" aria-checked={shownOnMap} onclick={toggleMapLayer}>
-          <Icon name="layers" />Show unfound on the map
-          <span class={['switch', shownOnMap && 'on']} aria-hidden="true"><span class="knob"></span></span>
-        </button>
-      </li>
-      <li>
-        <button class="groupRow" id="openMap" onclick={() => showTab('map')}>
-          <Icon name="map" />Open map<span class="detail"><Icon name="chevron" /></span>
-        </button>
-      </li>
-    </ul>
+    <SetMapCard setId={set.id} />
 
     <h2 class="sectionLabel">
       Items<span class="count" {@attach pulse(found)}>{found}/{items.length} found</span>
@@ -165,39 +143,6 @@
     margin: var(--space-4) 0;
     font: var(--font-callout);
     color: var(--color-text-muted);
-  }
-  .mapCard {
-    margin: var(--space-6) 0 0;
-  }
-  .mapCard :global(svg) {
-    color: var(--color-text-muted);
-  }
-  .switch {
-    position: relative;
-    flex: none;
-    width: 51px;
-    height: 31px;
-    margin-left: auto;
-    border-radius: var(--radius-pill);
-    background: var(--color-surface-pressed);
-    transition: background-color var(--duration-base) var(--ease-out);
-  }
-  .switch.on {
-    background: var(--color-success);
-  }
-  .knob {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 27px;
-    height: 27px;
-    border-radius: 50%;
-    background: var(--color-text);
-    box-shadow: var(--shadow-raised);
-    transition: translate var(--duration-base) var(--ease-spring);
-  }
-  .on .knob {
-    translate: 20px 0;
   }
   .region {
     content-visibility: auto;

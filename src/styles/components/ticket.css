@@ -1,0 +1,69 @@
+/* The ticket world: section labels, serials, tickets, perforations. */
+
+/* tabs push the scrolling content above the bar: every screen's foot clears the tab bar too */
+.screen {
+  --bottom-clear: calc(max(var(--safe-bottom), 12px) + var(--tab-bar-height));
+}
+
+/* a section heading inside a screen: small caps in print ink */
+.sectionLabel {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: var(--space-6) 0 var(--space-2);
+  font: var(--font-caption);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.sectionLabel .count {
+  margin-left: auto;
+  font: var(--font-serial);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+}
+
+/* serial numerals: counts, step numbers, money */
+.serial {
+  font: var(--font-serial);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+/* a ticket band's step number stays one piece at any text size: the band's words ellipsize beside it instead */
+.guilloche .serial {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* a ticket: printed stock with a guilloche band; `--ink` is its chapter field */
+.ticket {
+  --ink: var(--color-accent);
+  position: relative;
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  overflow: clip;
+}
+/* guilloche security print: fine interfering line rosettes, drawn as two crossed repeating gradients */
+.guilloche {
+  background:
+    repeating-radial-gradient(
+      circle at 0% 120%,
+      transparent 0 5px,
+      color-mix(in srgb, var(--ink) 55%, transparent) 5px 5.6px
+    ),
+    repeating-radial-gradient(
+      circle at 100% -20%,
+      transparent 0 7px,
+      color-mix(in srgb, var(--ink) 40%, transparent) 7px 7.6px
+    ),
+    color-mix(in srgb, var(--ink) 22%, var(--color-surface));
+}
+/* perforation: a row of punched holes between stubs */
+.perforation {
+  height: 6px;
+  margin: 0 var(--space-3);
+  background: var(--perforation);
+  opacity: 0.9;
+}
