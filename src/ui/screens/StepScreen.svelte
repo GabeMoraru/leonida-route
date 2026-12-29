@@ -96,6 +96,10 @@
 </Screen>
 
 <style>
+  /* the Done bar (StepDoneBar.svelte): a control reached by keyboard stops above it */
+  :global(#screen-step) {
+    --foot-bar: 80px;
+  }
   /* the title in ticket type: condensed, upper case, balanced over its lines */
   :global(#screen-step .largeTitle) {
     font: var(--font-ticket);

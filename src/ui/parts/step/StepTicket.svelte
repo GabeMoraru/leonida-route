@@ -49,36 +49,37 @@
         };
 </script>
 
-<article class="stepTicket ticket" style:--ink={ink}>
-  <header class="band guilloche">
-    <span class="chapterAndGroup">
-      <span class="chapter">{chapter.title}</span>{#if groupName}<span class="groupName">{groupName}</span>{/if}
-    </span>
-    <span class="serial number">
-      No. {String(step.index + 1).padStart(3, '0')}<span class="of">/{STEPS.length}</span>
-    </span>
-  </header>
+<article class="ticket stubTicket stepTicket" style:--ink={ink}>
+  <div class="ticketBody">
+    <header class="ticketBand guilloche">
+      <span class="chapterAndGroup">
+        <span class="chapter">{chapter.title}</span>{#if groupName}<span class="groupName">{groupName}</span>{/if}
+      </span>
+      <span class="serial number">
+        No. {String(step.index + 1).padStart(3, '0')}<span class="of">/{STEPS.length}</span>
+      </span>
+    </header>
 
-  <div class="facts">
-    <span class={['who', step.who]}>{WHO_LABEL[step.who]}</span>
-    <span class="tag">{STEP_TYPES[step.type].label}</span>
-    {#if isStory && here}<span class="tag here" in:popIn out:popOut><Icon name="pin" />You are here</span>{/if}
-    {#if passed}<span class="tag">Passed</span>{/if}
-    {#if step.unv}<span class="tag">Unverified</span>{/if}
-    <!-- a done mission is no place to move the story back to (Undo is) -->
-    {#if isStory && !here && !done}
-      <button class="button hereButton" id="setStoryStep" in:popIn out:popOut onclick={() => setStoryStep(step.id)}>
-        <Icon name="pin" />I'm here
-      </button>
-    {/if}
+    <div class="facts">
+      <span class={['who', step.who]}>{WHO_LABEL[step.who]}</span>
+      <span class="tag">{STEP_TYPES[step.type].label}</span>
+      {#if isStory && here}<span class="tag here" in:popIn out:popOut><Icon name="pin" />You are here</span>{/if}
+      {#if passed}<span class="tag">Passed</span>{/if}
+      {#if step.unv}<span class="tag">Unverified</span>{/if}
+      <!-- a done mission is no place to move the story back to (Undo is) -->
+      {#if isStory && !here && !done}
+        <button class="button hereButton" id="setStoryStep" in:popIn out:popOut onclick={() => setStoryStep(step.id)}>
+          <Icon name="pin" />I'm here
+        </button>
+      {/if}
+    </div>
   </div>
 
-  {#if where.items.length}
-    <div class="where">
-      <h2 class="sectionLabel">Where</h2>
-      <Bullets items={where.items} ordered={where.ordered} ownerId={step.id} />
-    </div>
-  {/if}
+  <!-- across the perforation: where to go -->
+  <div class="ticketStub">
+    <h2 class="sectionLabel">Where</h2>
+    <Bullets items={where.items} ordered={where.ordered} ownerId={step.id} />
+  </div>
 
   {#if done}
     <div class="stamp" in:stampDown out:popOut aria-hidden="true">
@@ -92,15 +93,6 @@
 <style>
   .stepTicket {
     margin-bottom: var(--space-2);
-  }
-  .band {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-height: 52px;
-    padding: var(--space-2) var(--space-4);
-    color: var(--color-text);
   }
   .chapterAndGroup {
     display: grid;
@@ -146,10 +138,7 @@
     font: var(--font-callout);
     font-weight: 600;
   }
-  .where {
-    padding: 0 var(--space-4) var(--space-4);
-  }
-  .where .sectionLabel {
+  .ticketStub .sectionLabel {
     margin-top: 0;
   }
   .hereButton :global(svg) {
