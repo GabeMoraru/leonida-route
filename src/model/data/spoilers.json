@@ -5,6 +5,9 @@
 "kyle": [["\\bwhen he breaks out\\b","i"],["\\bKyle's corpse\\b","i"]],
 "go-farm-fix": [["\\bif you spared Kyle\\b","i"]],
 "final-prep": [["'Two Years Later'","i"]],
+"protective-custody": [["\\bShoot him\\. If you wait[^.]*","i"]],
+"end-of-road": [["\\bpull Lucia out\\b","i"]],
+"post-endings": [["\\bTaking the deal[^.]*","i"]],
 "vcia-takedown": [["\\b\\w+ (?:dies|is killed|gets killed)\\b[^.;()]*","i"]]
 }
 }

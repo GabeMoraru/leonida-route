@@ -179,7 +179,7 @@ PLAN = {
     "andy": ("vca:bhiddenpackage221", [], "Andy's house", None),
     "gang-starter": (None, KOLT_LOOP + SAN4SAN_LOOP, None, None),
     "babysitting": ("xy:66.4,36.5", [("vca:bnightclub005", "The Vault"), ("vca:g1090337", "Vice Civic Center")], "Andrés' mansion, Starfish Island", None),
-    "bird": (PENTHOUSE, [("vca:bhelipad007", "Coast Guard base")], "Penthouse, Pegassi Residences", None),
+    "bird": (PENTHOUSE, [("vca:bhelipad007", "Coast Guard base"), ("xy:1.7,52.1", "Admiral Causeway Bridge"), ("vca:blandmark014", "Mile Zero Air Station")], "Penthouse, Pegassi Residences", None),
     # every place a quest sends you to that a map lists, in the order you go there
     "wtvc": (JACK, [(BAYSIDE, "Bayside Apartments 201")], "Jack of Hearts", None),
     "bayside-sweep": (BAYSIDE, [("vca:g1096677", "Del Rio Boulevard Garage")], "Bayside Apartments 201", None),
@@ -230,7 +230,7 @@ PLAN = {
     "russo": ("vca:bstrangers012", [("gtadb:L2300", "José's apartment"), ("vca:beasteregg151", "Bunker 1, Sharktooth Island"), ("vca:vpine", "Bunker 2, west of Big Pine")], "José Bermúdez", None),
     "sinfrontera": ("gtadb:L3211", [], "Sinfrontera National Bank", None),
     "making-gainz": (RAUL, [(AJAX, "Ajax Gym")], "Raul's planning room", None),
-    "end-of-road": ("vca:strailer2005", [(PENTHOUSE, "Penthouse, Pegassi Residences"), CAL], "Brian's Hangar", None),
+    "end-of-road": ("vca:strailer2005", [(PENTHOUSE, "Penthouse, Pegassi Residences"), CAL, ("about:-364.8,-696.6", "Bridge towards Fleming Key")], "Brian's Hangar", None),
     "hyde": ("vca:brandomevent047", [("vca:brandomevent202", "Hyde Island, east shore")], "Hyde Island", None),
     # every other stop under Where: xy:/about: read off the pause maps in PowerPyx's walkthroughs
     "prologue": ("vca:blandmark006", [("gtadb:L6315", "Payday Loans, Little Cuba (flashback)")], "Hamlet Correctional Facility", None),
@@ -290,9 +290,9 @@ PLAN = {
                              ("vca:pl3081", "Riverbank bar, Little Cuba"), ("xy:-329,4.8", "Catering lot (Fully Catered)"), ("about:-125,90", "Truck drop-off, Rockridge")], None, None),
     "vcia-takedown": (RAUL, [("xy:-236,-93.3", "VCIA terminal"), ("xy:-202.6,-122.6", "Cargo plane"), ("about:55.6,-14", "Catalan Bay")], "Raul's planning room", None),
     "sunset": ("vca:pl16", [("vca:pl120", "Marina (Raul's houseboat)"), ("vca:pl2451", "Cash For Scrap, Southside"), ("vca:bhiddenpackage030", "Aqua Stadium"), ("vca:pl1540", "Big House Storage"), (PENTHOUSE, "Penthouse, Pegassi Residences")], "Y Vice City (front desk)", None),
-    "doggie": (None, [("vca:bhelipad05Y", "Cruise ship (helipad)"), ("vca:g1091094", "Penthouse garage")], None, None),
-    "savage-glory": (PENTHOUSE, [("xy:1.7,52.1", "Bridge pillars"), ("vca:bhelipad007", "Coast Guard base")], "Penthouse, Pegassi Residences", None),
-    "protective-custody": ("vca:pl1652", [("vca:pl486", "Panos Plaza"), ("xy:-263.9,-345.9", "Hamlet yards")], "Abe's office (Lucretia Law Group)", None),
+    "doggie": (PENTHOUSE, [("vca:bhelipad05Y", "Cruise ship"), ("vca:g1091094", "Penthouse garage"), ("vca:pl96", "St. Vitus Medical Center")], "Penthouse, Pegassi Residences", None),
+    "savage-glory": (PENTHOUSE, [("xy:1.7,52.1", "Admiral Causeway Bridge"), ("vca:bhelipad007", "Coast Guard base")], "Penthouse, Pegassi Residences", None),
+    "protective-custody": ("vca:pl1652", [(PENTHOUSE, "Penthouse, Pegassi Residences"), ("vca:pl486", "Panos Plaza"), ("vca:pl3252", "Hamlet Police Department"), ("xy:-263.9,-345.9", "Yards and warehouse, Hamlet")], "Abe's office (Lucretia Law Group)", None),
     "dunk-tips": (STARLET, [("xy:-641.6,274.5", "Scattered Pines"), ("xy:-677,378", "Lost Vista"), (DUNK, "Dunk's trailer (sell here)")], "Starlet Motel", None),
     "playlists": (None, [("vca:g1091345", "Aunt Zola's"), ("vca:g1091305", "Twa Ponya Tattoo"), ("vca:oclothing-012", "Drip Drops"), (JACK, "Jack of Hearts"), ("vca:bnightclub005", "The Vault")], None, None),
 }
@@ -312,9 +312,9 @@ STOPS = {
     "photo-shoot": [[0], [], [1]], "pilot-pete": [[0], [3, 4, 5], [1], [2], [6]], "company-cars": [[1], [0], [1]], "shayna": [[], [0], [1]],
     "childs-play": [[0], [1], [], []],
     "power-play": [[0], [], []], "vcia-takedown": [[0], [1, 2], [], [3]], "vaults": [[0], [], [], [1], [2], [3, 4]], "randy-late": [[1], [0], [2], [3]],
-    "sunset": [[0], [1], [], [2], [3], [4], [5]], "bird": [[0], [1], [], ["Sewer entrance"], [1]], "doggie": [[1], [1], [1, 2], ["Hospital, NE Vice City"]],
-    "savage-glory": [[0], [1], ["Cargo ship"], ["Second bridge"], [2], [], []], "abe-150": [[0], []], "protective-custody": [[0], [1], ["Police precinct"], [2]],
-    "end-of-road": [[0], [1], [2], ["Fleming Key bridge"]], "playlists": [[1, 2, 3, 4], [5]],
+    "sunset": [[0], [1], [], [2], [3], [4], [5]],
+    "savage-glory": [[0], [1], [], [1], [2]], "abe-150": [[0], []],
+    "playlists": [[1, 2, 3, 4], [5]],
 }
 
 # ── overlays ──

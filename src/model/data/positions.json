@@ -66,11 +66,11 @@
 "retro-portal": {"pos":[0.5485,0.843],"label":"Badger R&D radio tower","spots":[[0.6333,0.5743,"Substation L, Downtown"],[0.545,0.4928,"Substation IF, Balsero"],[0.5778,0.8229,"Substation EI, Key Lento"],[0.732,0.4289,"Substation S, Vice Beach"],[0.6498,0.465,"Substation P, North Vice City"],[0.3561,0.3673,"Substation A, Port Gellhorn"],[0.571,0.7109,"Substation SS, Hamlet"],[0.7165,0.61,"Substation IN, Gloriana Key"],[0.531,0.6998,"Substation G, Hamlet"],[0.3567,0.4047,"Substation ME, Port Gellhorn"],[0.5395,0.7208,"Substation B, Hamlet"],[0.4928,0.6265,"Substation Y, Breakwater Quarry"],[0.6013,0.7213,"Reactor 2, Turtle Head"]]},
 "lawyer-up": {"pos":[0.6533,0.5319],"label":"Lucretia Law Group","link":"https://vice-city.app/map/places/lucretia-law-group"},
 "abe-150": {"pos":[0.6533,0.5319],"label":"Lucretia Law Group","link":"https://vice-city.app/map/places/lucretia-law-group","stops":[[0],[]]},
-"protective-custody": {"pos":[0.6533,0.5319],"label":"Abe's office (Lucretia Law Group)","spots":[[0.668,0.5075,"Panos Plaza"],[0.5488,0.7145,"Hamlet yards"]],"link":"https://vice-city.app/map/places/lucretia-law-group","stops":[[0],[1],["Police precinct"],[2]]},
+"protective-custody": {"pos":[0.6533,0.5319],"label":"Abe's office (Lucretia Law Group)","spots":[[0.68,0.5901,"Penthouse, Pegassi Residences"],[0.668,0.5075,"Panos Plaza"],[0.5485,0.718,"Hamlet Police Department"],[0.5488,0.7145,"Yards and warehouse, Hamlet"]],"link":"https://vice-city.app/map/places/lucretia-law-group"},
 "dq-gift": {"pos":[0.6239,0.4807],"label":"Ronald's Auto Repair & Body Shop","link":"https://vice-city.app/map/places/ronald-s-auto-repair-body-shop"},
 "dirty-work": {"pos":[0.6632,0.4583],"label":"Raul's planning room","spots":[[0.6227,0.5881,"Velvet Palm Executive Motel"],[0.7529,0.4545,"Ajax rooftop pool"],[0.6459,0.4806,"Jack of Hearts"],[0.7095,0.5225,"Dante Fresh's mansion"]]},
 "headliners": {"pos":[0.7804,0.4844],"label":"VYB","link":"https://vice-city.app/map/places/vyb-bar"},
-"end-of-road": {"pos":[0.5533,0.8323],"label":"Brian's Hangar","spots":[[0.68,0.5901,"Penthouse, Pegassi Residences"],[0.5323,0.8742,"Cal's house"]],"stops":[[0],[1],[2],["Fleming Key bridge"]]},
+"end-of-road": {"pos":[0.5533,0.8323],"label":"Brian's Hangar","spots":[[0.68,0.5901,"Penthouse, Pegassi Residences"],[0.5323,0.8742,"Cal's house"],[0.4987,0.8897,"Bridge towards Fleming Key"]],"approx":[3]},
 "childs-play": {"pos":[0.6567,0.557],"label":"Megamundo HQ","spots":[[0.5095,0.6042,"Quarry"]],"stops":[[0],[1],[],[]]},
 "clonin-keys": {"pos":[0.7784,0.5366],"label":"Hathaway Apartments","spots":[[0.7804,0.5361,"Granforma Zorrusso"],[0.5487,0.4993,"Leonida Auto World (Randy)"]],"link":"https://vice-city.app/map/places/hathaway-apartments"},
 "bricked-up": {"pos":[0.6141,0.5098],"label":"Venture Apartments","spots":[[0.6459,0.4806,"Jack of Hearts"]],"link":"https://vice-city.app/map/places/venture-apartments","stops":[[0],[],[1]]},
@@ -81,7 +81,7 @@
 "final-flush": {"spots":[[0.5373,0.1392,"#NOFLUSHERS QR code"],[0.6326,0.7419,"#NOFLUSHERS QR code"],[0.6199,0.6026,"Frank's Waffles"],[0.7208,0.6013,"Sewage plant, Gloriana Key"]],"stops":[[1,2],[3],[4]]},
 "emerus": {"pos":[0.7411,0.5634],"label":"Black Widow Emerus (SCOOP container)"},
 "apollo": {"pos":[0.5887,0.6854],"label":"Apollo Aggregates","link":"https://vice-city.app/map/places/apollo-aggregates"},
-"doggie": {"spots":[[0.6899,0.5545,"Cruise ship (helipad)"],[0.6803,0.5919,"Penthouse garage"]],"link":"https://vice-city.app/map/places/port-vice-city-cruise-ship-helipad","stops":[[1],[1],[1,2],["Hospital, NE Vice City"]]},
+"doggie": {"pos":[0.68,0.5901],"label":"Penthouse, Pegassi Residences","spots":[[0.6899,0.5545,"Cruise ship"],[0.6803,0.5919,"Penthouse garage"],[0.7317,0.4367,"St. Vitus Medical Center"]],"link":"https://vice-city.app/map/places/penthouse-gym-pegassi-residences"},
 "sunset": {"pos":[0.7776,0.4626],"label":"Y Vice City (front desk)","spots":[[0.7478,0.5477,"Marina (Raul's houseboat)"],[0.5821,0.638,"Cash For Scrap, Southside"],[0.7084,0.6344,"Aqua Stadium"],[0.6495,0.5061,"Big House Storage"],[0.68,0.5901,"Penthouse, Pegassi Residences"]],"stops":[[0],[1],[],[2],[3],[4],[5]]},
 "post-endings": {"pos":[0.6533,0.5319],"label":"Abe's office (Lucretia Law Group)","link":"https://vice-city.app/map/places/lucretia-law-group"},
 "go-fishing-shacks": {"pos":[0.4555,0.7631],"label":"Fishing Shacks","link":"https://www.gtaboss.gg/gta-6/map/illegal-operations-fishing-shacks"},
@@ -203,7 +203,7 @@
 "shayna": {"pos":[0.5467,0.6889],"label":"Hamlet Correctional Facility","spots":[[0.5871,0.6456,"Raph's house, Southside"]],"link":"https://vice-city.app/map/places/hamlet-correctional-facility","stops":[[],[0],[1]]},
 "babysitting": {"pos":[0.7132,0.5237],"label":"Andrés' mansion, Starfish Island","spots":[[0.6417,0.5182,"The Vault"],[0.6346,0.5391,"Vice Civic Center"]]},
 "prep-missions": {"spots":[[0.7713,0.5056,"Fig St garage (Close Surveillance)"],[0.7763,0.5015,"The Calique (Close Surveillance)"],[0.7508,0.4538,"Alley by Ajax Gym"],[0.6632,0.4583,"Raul's planning room"],[0.5933,0.5875,"VCIA security gate (Delivery Method)"],[0.6223,0.4817,"Cage fight (Team Building)"],[0.6198,0.5481,"Riverbank bar, Little Cuba"],[0.5161,0.539,"Catering lot (Fully Catered)"],[0.6177,0.4967,"Truck drop-off, Rockridge"]],"link":"https://vice-city.app/map/places/vice-city-parking-department-ocean-beach","approx":[9]},
-"bird": {"pos":[0.68,0.5901],"label":"Penthouse, Pegassi Residences","spots":[[0.7334,0.5428,"Coast Guard base"]],"link":"https://vice-city.app/map/places/penthouse-gym-pegassi-residences","stops":[[0],[1],[],["Sewer entrance"],[1]]},
-"savage-glory": {"pos":[0.68,0.5901],"label":"Penthouse, Pegassi Residences","spots":[[0.6809,0.5158,"Bridge pillars"],[0.7334,0.5428,"Coast Guard base"]],"link":"https://vice-city.app/map/places/penthouse-gym-pegassi-residences","stops":[[0],[1],["Cargo ship"],["Second bridge"],[2],[],[]]}
+"bird": {"pos":[0.68,0.5901],"label":"Penthouse, Pegassi Residences","spots":[[0.7334,0.5428,"Coast Guard base"],[0.6809,0.5158,"Admiral Causeway Bridge"],[0.3336,0.8619,"Mile Zero Air Station"]],"link":"https://vice-city.app/map/places/penthouse-gym-pegassi-residences"},
+"savage-glory": {"pos":[0.68,0.5901],"label":"Penthouse, Pegassi Residences","spots":[[0.6809,0.5158,"Admiral Causeway Bridge"],[0.7334,0.5428,"Coast Guard base"]],"link":"https://vice-city.app/map/places/penthouse-gym-pegassi-residences","stops":[[0],[1],[],[1],[2]]}
 }
 }
