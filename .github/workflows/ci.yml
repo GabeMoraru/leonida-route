@@ -9,6 +9,10 @@ on:
     branches: [main]
 permissions:
   contents: read
+env:
+  # a re-run keeps its first attempt's commit: test the PR merged into main as it is now instead (auto-merge.yml re-runs
+  # CI when main has moved). Empty: the event's own commit
+  RETEST_REF: ${{ github.event_name == 'pull_request' && github.run_attempt > 1 && format('refs/pull/{0}/merge', github.event.number) || '' }}
 # a new push to a PR cancels its older run; runs on main always finish
 concurrency:
   group: ci-${{ github.ref }}
@@ -18,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RETEST_REF }}
       - uses: ./.github/actions/node
       # lint, format:check, typecheck and build at once (scripts/parallel.js)
       - run: npm run check
@@ -45,6 +51,8 @@ jobs:
         job: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RETEST_REF }}
       - uses: ./.github/actions/node
       - uses: ./.github/actions/playwright
       - run: |

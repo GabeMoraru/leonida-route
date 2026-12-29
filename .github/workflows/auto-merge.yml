@@ -1,7 +1,8 @@
 # Merges a PR once CI passes on it, but only if the repository owner opened it from a branch in this repo
 # and it is not a draft. PRs from anyone else are left alone.
 # Runs on workflow_run, in this repo's context: it never checks out or runs PR code, it only calls the API,
-# and it merges exactly the commit CI tested.
+# and it merges exactly the commit CI tested, into the main CI tested it with: if another PR landed meanwhile, CI runs
+# again first (two PRs that each pass alone can break main together). A PR nothing overtook waits for nothing.
 # A merge made with GITHUB_TOKEN starts no push workflows, so it deploys itself: deploy.yml runs as a job of this run,
 # which skips the queue a separately started run waits in, and publishes the build CI made when main's tree is the one CI built.
 # This run's ref is main, which the github-pages environment allows.
@@ -15,8 +16,8 @@ permissions:
   pull-requests: write
   pages: write
   id-token: write
-  # reads CI's build (an artifact of the CI run)
-  actions: read
+  # reads CI's build (an artifact of the CI run), and runs CI again when main has moved
+  actions: write
 jobs:
   merge:
     if: >-
@@ -36,22 +37,42 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
           # query as fields, not in the path: gh api expands ":branch" in a path (branch/... names)
           PR=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="$OWNER:$BRANCH" \
             --jq '.[] | select(.user.login == env.OWNER and (.draft | not) and .head.sha == env.SHA) | .number')
           if [ -z "$PR" ]; then echo "No open, ready PR by the owner at $SHA; nothing to merge."; exit 0; fi
-          # GitHub needs a moment to work out mergeability; retry a few times.
+          TESTED=$(gh api "repos/$REPO/actions/runs/$RUN/artifacts" --jq '.artifacts[].name')
+          # GitHub needs a moment to merge the PR into main's newest commit on its side (merge_commit_sha); look a few times.
           for i in 1 2 3 4 5 6 7 8; do
-            if MERGE_SHA=$(gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge -f sha="$SHA" --jq .sha); then
-              echo "merged=true" >> "$GITHUB_OUTPUT"
-              echo "merge_sha=$MERGE_SHA" >> "$GITHUB_OUTPUT"
-              gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" || true
-              exit 0
+            read -r MERGEABLE PREVIEW < <(gh api "repos/$REPO/pulls/$PR" --jq '"\(.mergeable) \(.merge_commit_sha)"') || continue
+            if [ "$MERGEABLE" = false ]; then echo "::error::PR #$PR conflicts with main"; exit 1; fi
+            MAIN=$(gh api "repos/$REPO/commits/main" --jq .sha) || continue
+            if [ "$MERGEABLE" = true ]; then
+              read -r BASE TREE < <(gh api "repos/$REPO/git/commits/$PREVIEW" --jq '"\(.parents[0].sha) \(.tree.sha)"') || continue
+              if [ "$BASE" = "$MAIN" ]; then
+                # CI names its build by the tree it tested (ci.yml)
+                if ! grep -qx "site-$TREE" <<< "$TESTED"; then
+                  if [ "$ATTEMPT" -ge 5 ]; then echo "::error::main moved during 5 CI runs of PR #$PR; merge main into it"; exit 1; fi
+                  gh api -X POST "repos/$REPO/actions/runs/$RUN/rerun"
+                  echo "main moved since CI tested PR #$PR; testing it again with main as it is now"
+                  exit 0
+                fi
+                # shortcut: a PR landing in the second between this check and the merge is missed; a merge queue closes
+                # that, which GitHub offers only to organizations' repositories
+                if MERGE_SHA=$(gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge -f sha="$SHA" --jq .sha); then
+                  echo "merged=true" >> "$GITHUB_OUTPUT"
+                  echo "merge_sha=$MERGE_SHA" >> "$GITHUB_OUTPUT"
+                  gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" || true
+                  exit 0
+                fi
+              fi
             fi
             sleep $((i * 2))
           done
-          echo "::error::Could not merge PR #$PR (conflict or not mergeable)"
+          echo "::error::Could not merge PR #$PR"
           exit 1
   deploy:
     needs: merge
