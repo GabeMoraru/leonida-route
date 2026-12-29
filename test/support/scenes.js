@@ -67,10 +67,18 @@ export function showScene(name) {
       break;
     case 'mapKey':
       // the first visit: the map flies to Up next, then opens the key to its pins
-      navigator.resetTo(tab('map'));
+      // (from another tab: a map already open has had its first look)
+      navigator.resetTo(tab('lists'));
       return new Promise((resolve) => {
+        const openOnceGone = () => {
+          if (document.querySelector('.posterMap')) return setTimeout(openOnceGone, 30);
+          T.mapMemory.camera = null;
+          T.mapMemory.upNextStepId = null;
+          navigator.resetTo(tab('map'));
+          whenKeyShows();
+        };
         const whenKeyShows = () => (document.querySelector('#mapKey') ? resolve(name) : setTimeout(whenKeyShows, 30));
-        whenKeyShows();
+        openOnceGone();
       });
     case 'lists':
       navigator.resetTo(tab('lists'));
