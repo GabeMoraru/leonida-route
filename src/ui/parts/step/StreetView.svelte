@@ -10,7 +10,15 @@
     title,
     pinLabel,
     spotLabel,
-  }: {view: StreetView; title: string; pinLabel: string; spotLabel: (spotNumber: number) => string} = $props();
+    markNumber = (place) => (place ? String(place) : ''),
+  }: {
+    view: StreetView;
+    title: string;
+    pinLabel: string;
+    spotLabel: (spotNumber: number) => string;
+    /** what a mark prints: 0 = the pin */
+    markNumber?: (place: number) => string;
+  } = $props();
 
   const crop = $derived(streetCropFor(view));
   const imageAt = $derived(boxPointOf(crop, [0, 0]));
@@ -49,10 +57,12 @@
       {/each}
       {#each view.marks as [x, y, kind] (kind)}
         {#if kind === 'pin'}
-          <span class={['pin', view.focus === 'pin' && 'focus']} style:left={percent(x)} style:top={percent(y)}></span>
+          <span class={['pin', view.focus === 'pin' && 'focus']} style:left={percent(x)} style:top={percent(y)}>
+            {#if markNumber(0)}<b>{markNumber(0)}</b>{/if}
+          </span>
         {:else}
           <span class={['spot', view.focus === kind && 'focus']} style:left={percent(x)} style:top={percent(y)}>
-            {kind}
+            {markNumber(kind)}
           </span>
         {/if}
       {/each}
@@ -156,7 +166,16 @@
     background: var(--color-accent);
     transform: rotate(-45deg);
   }
-  .pin::after {
+  /* the start's number under Where, or a dot when Where has no numbers to match */
+  .pin b {
+    position: absolute;
+    inset: 0 0 4px;
+    display: grid;
+    place-items: center;
+    font: 800 var(--font-size-display-xs) / 1 var(--font-family-display);
+    color: var(--color-on-accent);
+  }
+  .pin:not(:has(b))::after {
     content: '';
     position: absolute;
     left: 50%;
@@ -176,10 +195,11 @@
     position: absolute;
     display: grid;
     place-items: center;
-    width: 22px;
+    min-width: 22px;
     height: 22px;
+    padding: 0 4px;
     transform: translate(-50%, -50%);
-    border-radius: 50%;
+    border-radius: var(--radius-pill);
     font: 800 var(--font-size-display-xs) / 1 var(--font-family-display);
     color: var(--color-text);
     background: var(--color-background);
@@ -188,7 +208,7 @@
       0 2px 5px color-mix(in srgb, var(--color-background) 75%, transparent);
   }
   .spot.focus {
-    width: 28px;
+    min-width: 28px;
     height: 28px;
     font-size: var(--font-size-display-s);
     color: var(--color-on-accent);

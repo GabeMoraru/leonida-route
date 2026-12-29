@@ -6,9 +6,10 @@
   import {showStepOnMap} from '../../../app/navigation.svelte.ts';
   import {rise} from '../../../kit/transitions.ts';
   import {pointOf, shortTitle, type Step} from '../../../model/guide.ts';
-  import {districtNameOf, hasRegionMap} from '../../../model/stepMap.ts';
+  import {districtNameOf, hasRegionMap, mapStopsOf, markNumberOf} from '../../../model/stepMap.ts';
   import Icon from '../Icon.svelte';
   import {glideOnReflow} from '../glideOnReflow.ts';
+  import PlaceChips from './PlaceChips.svelte';
   import RegionMap from './RegionMap.svelte';
   import StreetView from './StreetView.svelte';
   import {radioGroupKeys} from '../radioGroupKeys.ts';
@@ -46,12 +47,14 @@
           label: position?.pos ? 'Search guides' : 'Find exact spot',
         },
   );
-  const viewForSpot = (spotNumber: number) => views.findIndex((each) => each.focus === spotNumber);
-  const pinChip = $derived(views.length > 1 && views[0].focus === 'pin');
-  // spots that all share one name (possible spawns) print as numbers only: the location line names the chosen one
-  // one spot whose street view is the only one: the map and the location line already show it, a chip would be a dead control
-  const onlySpotAlreadyShown = $derived(spots.length === 1 && !pinChip && views.length === 1 && views[0].focus === 1);
-  const spotsShareOneName = $derived(spots.length > 1 && new Set(spots.map((spot) => spot[2])).size === 1);
+  const stops = $derived(mapStopsOf(step));
+  const markNumber = (place: number) => markNumberOf(stops, place);
+  const precisionOf = (focus: 'pin' | number) =>
+    position?.approx?.includes(focus === 'pin' ? 0 : focus)
+      ? 'approximate spot'
+      : focus === 'pin'
+        ? 'exact start'
+        : null;
   // the location line says what the map shows: it changes with the level and the street view
   const locationKey = $derived(level === 'street' && view ? view.img : 'region');
 
@@ -80,46 +83,14 @@
       {/if}
     </div>
 
-    <!-- every place the step sends you to, each with a map of its own -->
-    {#if spots.length && spots.length <= 8 && !onlySpotAlreadyShown}
-      <div class="spots">
-        {#if pinChip}
-          <button class="spotChip" aria-pressed={level === 'street' && viewIndex === 0} onclick={() => showView(0)}>
-            <i class="pinMark"></i>{pinLabel}
-          </button>
-        {/if}
-        {#each spots as [, , name], index (name + index)}
-          {#if viewForSpot(index + 1) > -1}
-            <button
-              class={['spotChip', spotsShareOneName && 'numberOnly']}
-              aria-label={spotsShareOneName ? `${index + 1}. ${name}` : undefined}
-              aria-pressed={level === 'street' && viewIndex === viewForSpot(index + 1)}
-              onclick={() => showView(viewForSpot(index + 1))}
-            >
-              <i>{index + 1}</i>{#if !spotsShareOneName}{name}{/if}
-            </button>
-          {:else}
-            <span class="spotChip still"><i>{index + 1}</i>{name}</span>
-          {/if}
-        {/each}
-      </div>
-    {:else if views.length > 1}
-      <label class="viewPicker">
-        <span>Street view of</span>
-        <select value={viewIndex} onchange={(event) => showView(Number(event.currentTarget.value))}>
-          {#each views as each, index (index)}
-            <option value={index}>{each.focus === 'pin' ? pinLabel : `${each.focus}. ${spotLabel(each.focus)}`}</option>
-          {/each}
-        </select>
-      </label>
-    {/if}
+    <PlaceChips {step} {views} shownView={level === 'street' ? viewIndex : null} onshow={showView} />
 
     <div class={['box', loading && 'skeleton']}>
       {#if !loading}
         {#key level === 'street' ? view.img : 'region'}
           <div class="layer" transition:rise={{y: 0, duration: 260}}>
             {#if level === 'street'}
-              <StreetView {view} title={pinLabel} {pinLabel} {spotLabel} />
+              <StreetView {view} title={pinLabel} {pinLabel} {spotLabel} {markNumber} />
             {:else}
               <RegionMap {step} />
             {/if}
@@ -133,11 +104,11 @@
         {#if level === 'street' && view}
           <span class="label"><Icon name="pin" />{view.focus === 'pin' ? pinLabel : spotLabel(view.focus)}</span>
           {#if view.road}<span>near {view.road}</span>{/if}
-          {#if view.focus === 'pin'}<span>exact start</span>{/if}
+          {#if precisionOf(view.focus)}<span>{precisionOf(view.focus)}</span>{/if}
         {:else if position?.pos}
-          <span class="label"><Icon name="pin" />{pinLabel}</span><span>exact start</span>
+          <span class="label"><Icon name="pin" />{pinLabel}</span><span>{precisionOf('pin')}</span>
         {:else if spots.length}
-          <span class="label">{spots.length} exact spot{spots.length > 1 ? 's' : ''}</span>
+          <span class="label">{spots.length} spot{spots.length > 1 ? 's' : ''}</span>
         {:else}
           <span class="label approximate">Approx. area: {districtNameOf(step)}</span><span>exact spot unknown</span>
         {/if}
@@ -261,88 +232,6 @@
   }
   .approximate {
     color: var(--color-text-muted);
-  }
-  .spots {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-  .spotChip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 44px;
-    max-width: 100%;
-    padding: 0 var(--space-3) 0 6px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    font: var(--font-footnote);
-    font-weight: 600;
-    color: var(--color-text);
-    background: var(--color-surface);
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
-    text-align: left;
-    transition:
-      box-shadow var(--duration-fast) var(--ease-out),
-      background-color var(--duration-fast) var(--ease-out);
-  }
-  .spotChip.numberOnly {
-    justify-content: center;
-    width: 44px;
-    padding: 0;
-  }
-  .spotChip.still {
-    min-height: 36px;
-    color: var(--color-text-muted);
-    box-shadow: inset 0 0 0 1px var(--color-line);
-  }
-  .spotChip i {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    font: 800 var(--font-size-display-xs) / 1 var(--font-family-display);
-    font-style: normal;
-    color: var(--color-background);
-    background: var(--color-text-muted);
-  }
-  .spotChip .pinMark {
-    border-radius: 50% 50% 50% 0;
-    transform: rotate(-45deg) scale(0.8);
-    background: var(--color-accent);
-  }
-  .spotChip[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
-    box-shadow: inset 0 0 0 2px var(--color-accent);
-  }
-  .spotChip[aria-pressed='true'] i:not(.pinMark) {
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-  }
-  .spotChip:active {
-    background: var(--color-surface-pressed);
-  }
-  .viewPicker {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font: var(--font-footnote);
-    color: var(--color-text-muted);
-  }
-  .viewPicker select {
-    flex: 1;
-    min-width: 0;
-    min-height: 44px;
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: var(--radius-medium);
-    /* body, not callout: iOS zooms into a field under 16px, and pinch zoom is on (index.html) */
-    font: var(--font-body);
-    color: var(--color-text);
-    background: var(--color-surface-raised);
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
   }
   .mapActions {
     display: grid;

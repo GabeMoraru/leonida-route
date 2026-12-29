@@ -12,6 +12,7 @@ import {planSession} from '../src/model/planner.ts';
 import {normalizePreferences, normalizeProgress, readBackup} from '../src/model/progress.ts';
 import {isScratched, lineSpoilerKey, scratchedKeysOf} from '../src/model/spoilers.ts';
 import {STREET_VIEWS} from '../src/model/streetviews.ts';
+import {mapStopsOf, markNumberOf, spreadMarks} from '../src/model/stepMap.ts';
 import {
   FIRST_STORY_STEP,
   deadlineIsClose,
@@ -157,6 +158,54 @@ for (const {id, position} of STEPS) {
     `${id}: a street view per place`,
   );
 }
+
+// ---- the map's places are Where's: every line under Where is accounted for, every pinned place belongs to a line
+for (const step of STEPS) {
+  const {pos, spots = [], stops, approx = []} = step.position ?? {};
+  const lines = toBullets(step.where, {listSeparator: true}).items;
+  const places = [...(pos ? [0] : []), ...spots.map((_, index) => index + 1)];
+  // a list of dozens of places (banks, substations) is a picker of its own, not a walk through Where
+  if (!places.length || lines.length < 2 || spots.length > 8) continue;
+  const accounted = stops ?? places.map((place) => [place]);
+  assert.equal(
+    accounted.length,
+    lines.length,
+    `${step.id}: a stop per line of Where (STOPS in scripts/streetviews.py)`,
+  );
+  const mapped = accounted.flat().filter((place) => typeof place === 'number');
+  assert.deepEqual([...new Set(mapped)].sort(), places, `${step.id}: every pinned place has a line under Where`);
+  assert.ok(approx.every((place) => places.includes(place)));
+}
+const stopNumbers = (id) => mapStopsOf(STEP_BY_ID.get(id)).map((stop) => [stop.number, stop.name, stop.place]);
+assert.deepEqual(
+  mapStopsOf(STEP_BY_ID.get('girls-trip')).map((stop) => stop.number + ' ' + stop.name),
+  ['1 Delights Cabaret', '2 Boatyard', '3 Car wash', "4 Dunk's trailer"],
+);
+assert.deepEqual(stopNumbers('breakfast-run').slice(1), [
+  ['2a', "Uncle Jack's Liquor", 1],
+  ['2b', 'Thrift store', null],
+  ['2c', 'Ambrosia Liquors (last robbery)', 2],
+]);
+assert.equal(markNumberOf(mapStopsOf(STEP_BY_ID.get('slam-dunk')), 1), '2·3', 'one place for two lines');
+assert.deepEqual(
+  spreadMarks(
+    [
+      [0, 0],
+      [100, 0],
+      [5, 3],
+      [2, 1],
+    ],
+    24,
+  ),
+  [
+    [0, 0],
+    [100, 0],
+    [24, 3],
+    [48, 1],
+  ],
+  'marks on one spot print side by side',
+);
+assert.equal(markNumberOf(mapStopsOf(STEP_BY_ID.get('coffee-break')), 0), '', 'a single place needs no number');
 
 // ---- text
 assert.deepEqual(toBullets('Go here → then there → done.'), {ordered: true, items: ['Go here', 'Then there', 'Done']});

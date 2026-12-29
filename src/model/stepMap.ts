@@ -2,6 +2,7 @@
    mark in view when it can), which labels survive the crop, and how the region poster frames a step. Pure. */
 import {PLACES, placeName, type Step} from './guide.ts';
 import {cameraFor, fitScale, POSTER_WIDTH} from './map.ts';
+import {toBullets} from './text.ts';
 import type {Point, StreetView} from './types.ts';
 
 /** street-view images are 8:5 and the phone box is 4:3: at zoom 1 (image as wide as the box) it is this much taller */
@@ -77,6 +78,41 @@ export function scaleBarFor(crop: StreetCrop, scaleM: number) {
   return {metres, widthFraction: metres * boxFractionPerMetre};
 }
 
+/** a place a step's Where sends you to */
+export interface MapStop {
+  /** its line's number under Where ("2"; "2a", "2b" when the line names several); '' when Where has nothing to match */
+  number: string;
+  name: string;
+  /** 0 = the start (position.pos), n = the nth spot, null = its exact spot isn't known */
+  place: number | null;
+  approximate: boolean;
+}
+/** every place the step sends you to, in Where's order and with Where's numbers (counted up when Where isn't numbered) */
+export function mapStopsOf(step: Step): MapStop[] {
+  const {pos, label, spots = [], stops, approx = []} = step.position ?? {};
+  const places = [...(pos ? [0] : []), ...spots.map((_, index) => index + 1)];
+  const nameOf = (place: number) => (place ? spots[place - 1][2] : (label ?? 'Start'));
+  const stopAt = (place: number | string, number: string): MapStop =>
+    typeof place === 'string'
+      ? {number, name: place, place: null, approximate: false}
+      : {number, name: nameOf(place), place, approximate: approx.includes(place)};
+  const where = toBullets(step.where, {listSeparator: true});
+  const lines = stops ?? (where.items.length === places.length ? places.map((place) => [place]) : null);
+  if (!lines || lines.flat().length < 2) return places.map((place) => stopAt(place, place ? String(place) : ''));
+  if (!where.ordered) return lines.flat().map((place, index) => stopAt(place, String(index + 1)));
+  return lines.flatMap((line, lineIndex) =>
+    line.map((place, index) =>
+      stopAt(place, `${lineIndex + 1}${line.length > 1 ? String.fromCharCode(97 + index) : ''}`),
+    ),
+  );
+}
+/** what a place's mark on the map says: its number, or both when two lines of Where happen there */
+export const markNumberOf = (stops: MapStop[], place: number) =>
+  stops
+    .filter((stop) => stop.place === place)
+    .map((stop) => stop.number)
+    .join('·');
+
 /** what the region poster marks for a step: exact start, numbered exact spots, or a ring round its district */
 export function regionMarksOf(step: Step) {
   const pin = step.position?.pos ?? null;
@@ -88,6 +124,18 @@ export const hasRegionMap = (step: Step) => {
   const marks = regionMarksOf(step);
   return !!(marks.pin || marks.spots.length || marks.ring);
 };
+
+/** where the marks print (box px): one that would cover an earlier one steps right of it, so every number is readable */
+export function spreadMarks(marks: Point[], gapPx = 24): Point[] {
+  const printed: Point[] = [];
+  for (const [x, y] of marks) {
+    let at: Point = [x, y];
+    for (let covered; (covered = printed.find((each) => Math.hypot(each[0] - at[0], each[1] - at[1]) < gapPx));)
+      at = [covered[0] + gapPx, y];
+    printed.push(at);
+  }
+  return printed;
+}
 
 /** the Mac guide's framing: several points fit with at most `zoom` (default 6) poster-widths per box width; one exact
     point at least 6; a district `zoom` or 4. Its zoom counts poster widths; cameraFor counts multiples of the fit. */
